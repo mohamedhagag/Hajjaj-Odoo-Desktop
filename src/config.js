@@ -46,6 +46,53 @@ const DEFAULTS = {
 
 let file;
 let data = null;
+let preset = null; // { settings, profiles, locked } from preset.json, or null
+
+// A build can ship a preset.json next to the app (see preset.example.json):
+// starting settings and servers for a first run. With "locked": true its
+// servers are put back on every start and cannot be edited or removed.
+function presetFile() {
+  if (process.env.HAJJAJ_PRESET) return process.env.HAJJAJ_PRESET;
+  return app.isPackaged
+    ? path.join(process.resourcesPath, 'preset.json')
+    : path.join(__dirname, '..', 'preset.json');
+}
+
+function readPreset() {
+  let raw;
+  try { raw = JSON.parse(fs.readFileSync(presetFile(), 'utf8')); } catch { return null; }
+  if (!raw || typeof raw !== 'object') return null;
+  const { profiles = [], locked = false, ...settings } = raw;
+  const list = [];
+  (Array.isArray(profiles) ? profiles : []).forEach((p, i) => {
+    let serverUrl;
+    try { serverUrl = new URL(String(p.serverUrl)).origin; } catch { return; }
+    let name = String(p.name || '').trim();
+    if (!name) name = new URL(serverUrl).hostname;
+    list.push({
+      id: String(p.id || `preset${i + 1}`),
+      name,
+      serverUrl,
+      database: String(p.database || '').trim(),
+      color: p.color || PROFILE_COLORS[i % PROFILE_COLORS.length],
+    });
+  });
+  delete settings.activeProfile;
+  return { settings, profiles: list, locked: !!locked };
+}
+
+// Puts the locked preset servers back (in their preset order, at the front)
+// with their preset name, address and database. The colour stays the user's.
+function enforcePreset(profiles) {
+  const out = profiles.map(({ locked, ...p }) => p);
+  if (!preset || !preset.locked) return out;
+  const fixed = preset.profiles.map((pp) => {
+    const own = out.find((p) => p.id === pp.id);
+    return { ...pp, color: own?.color || pp.color, locked: true };
+  });
+  const ids = new Set(fixed.map((p) => p.id));
+  return [...fixed, ...out.filter((p) => !ids.has(p.id))];
+}
 
 function newId() {
   return crypto.randomBytes(4).toString('hex');
@@ -77,9 +124,13 @@ function migrate(d) {
 
 function load() {
   file = path.join(app.getPath('userData'), 'config.json');
-  let raw = {};
+  preset = readPreset();
+  let raw = null;
   try { raw = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* first run */ }
-  data = migrate(deepMerge(DEFAULTS, raw));
+  if (!raw && preset) raw = { ...preset.settings, profiles: preset.profiles };
+  data = migrate(deepMerge(DEFAULTS, raw || {}));
+  data.profiles = enforcePreset(data.profiles);
+  if (!data.profiles.find((p) => p.id === data.activeProfile)) data.activeProfile = data.profiles[0]?.id || null;
   return data;
 }
 
@@ -115,4 +166,4 @@ function profile(id) {
   return get('profiles').find((p) => p.id === id) || null;
 }
 
-module.exports = { load, get, set, flush, profile, newId, DEFAULTS, HARDWARE_DEFAULTS, PROFILE_COLORS, deepMerge };
+module.exports = { load, get, set, flush, profile, newId, enforcePreset, DEFAULTS, HARDWARE_DEFAULTS, PROFILE_COLORS, deepMerge };

@@ -39,6 +39,21 @@ npm run dist:all           # Linux + Windows
 On Windows the icon and version details of `Hajjaj.exe` are set by [`build/afterPack.js`](build/afterPack.js)
 (pure JavaScript, no Wine needed).
 
+## Preset builds (ship with a server already set)
+
+Copy `preset.example.json` to `preset.json`, fill in the server, then build
+(`npm run dist`, `npm run dist:win` or `npm run dist:all`). The build bundles
+`preset.json`, which is git-ignored so customer addresses stay out of the repo.
+
+- On first start the app uses the preset's servers and settings (any key from
+  the settings file, e.g. `frameless`, `tabPosition`, `closeToTray`) and opens
+  straight to the Odoo login page.
+- `"locked": true` keeps the preset servers in place: their name, address and
+  database are read-only in Settings, they cannot be removed, and they come back
+  on every start. Users can still add their own servers and pick colours.
+- Without `locked`, the preset is only a starting point the user can change.
+- Delete `preset.json` before building a generic version.
+
 ## Project layout
 
 ```

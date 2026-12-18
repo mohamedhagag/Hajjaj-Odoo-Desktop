@@ -41,6 +41,8 @@
   .swatch { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; padding: 0; }
   .swatch.on { border-color: var(--ink); }
   .server .remove { position: absolute; top: 10px; right: 12px; }
+  .server input[readonly] { background: #f3e6d7; color: var(--muted); }
+  .lockhint { margin-top: 6px; }
   .status { font-size: 12px; padding: 8px 10px; border-radius: 7px; background: #f3e6d7; margin-top: 10px; white-space: pre-line; }
   .hide { display: none !important; }
   #msg { min-height: 20px; font-size: 13px; padding: 0 28px; }
@@ -268,6 +270,14 @@
     fs.querySelector('.name').value = p.name || '';
     fs.querySelector('.db').value = p.database || '';
     fs.querySelector('.url').value = p.serverUrl || '';
+    if (p.locked) {
+      fs.dataset.locked = '1';
+      fs.querySelectorAll('.name, .db, .url').forEach((el) => { el.readOnly = true; });
+      const h = document.createElement('div');
+      h.className = 'hint lockhint';
+      h.textContent = '🔒 Set by your administrator. Only the colour can be changed.';
+      fs.querySelector('.swatches').before(h);
+    }
     const sw = fs.querySelector('.swatches');
     colors.forEach((c) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.style.background = c; b.dataset.c = c;
@@ -288,7 +298,7 @@
     const cards = [...document.querySelectorAll('.server')];
     cards.forEach((fs, i) => {
       fs.querySelector('.title').textContent = fs.querySelector('.name').value || `Server ${i + 1}`;
-      fs.querySelector('.remove').classList.toggle('hide', cards.length < 2);
+      fs.querySelector('.remove').classList.toggle('hide', cards.length < 2 || !!fs.dataset.locked);
     });
   }
   $('addServer').addEventListener('click', () => {
@@ -371,7 +381,7 @@
     showPrinterFields(); bridgeHint();
 
     if (!state.profiles.length) message('Welcome! Enter your Odoo server address to get started.');
-    document.querySelector('.server .url').focus();
+    document.querySelector('.server:not([data-locked]) .url')?.focus();
   })();
 
   function collect() {

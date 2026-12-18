@@ -1,0 +1,9 @@
+{
+  "locked": true,
+  "profiles": [
+    { "name": "Acme ERP", "serverUrl": "https://erp.example.com", "database": "acme" }
+  ],
+  "frameless": true,
+  "tabPosition": "top",
+  "closeToTray": true
+}

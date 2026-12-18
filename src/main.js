@@ -598,7 +598,7 @@ settingsHandler('settings:save', async (patch) => {
   const before = config.get();
 
   // Servers
-  const profiles = [];
+  let profiles = [];
   for (const [i, p] of (patch.profiles || []).entries()) {
     let serverUrl;
     try { serverUrl = normaliseServerUrl(p.serverUrl); } catch {
@@ -613,6 +613,7 @@ settingsHandler('settings:save', async (patch) => {
       color: p.color || config.PROFILE_COLORS[i % config.PROFILE_COLORS.length],
     });
   }
+  profiles = config.enforcePreset(profiles); // locked preset servers cannot change
   if (!profiles.length) return { ok: false, error: 'Add at least one Odoo server.' };
 
   // Hardware
