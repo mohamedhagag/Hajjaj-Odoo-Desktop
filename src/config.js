@@ -34,6 +34,7 @@ const DEFAULTS = {
   cacheSizeMB: 1024,      // Chromium HTTP disk cache size
   aggressiveCache: true,  // rewrite cache headers for static content
   viewCache: true,        // cache get_views responses
+  preloadViews: true,     // fetch each app's views in the background after sign-in
   savePasswords: true,    // offer to save and fill Odoo logins
   tabPosition: 'top',     // server tab bar: top | left | right (left/right: icons only)
   frameless: true,        // hide the system title bar; the tab bar holds the window buttons

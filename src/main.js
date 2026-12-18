@@ -8,6 +8,7 @@ const {
 const config = require('./config');
 const { ServerManager, originOf } = require('./servers');
 const viewcache = require('./viewcache');
+const viewwarm = require('./viewwarm');
 const hardware = require('./hardware');
 const passwords = require('./passwords');
 const linuxIntegration = require('./linux-integration');
@@ -389,6 +390,7 @@ async function clearCache() {
     await ses.clearCodeCaches({});
   }
   await viewcache.clear();
+  viewwarm.reset();
 }
 
 async function clearCacheInteractive() {
@@ -469,7 +471,15 @@ ipcMain.handle('viewcache:put', (event, key, result) => {
 });
 ipcMain.handle('viewcache:clear', (event) => {
   const tab = tabOf(event);
+  if (tab) viewwarm.reset(tab.id);
   return tab ? viewcache.clear(tab.id).then(() => true) : false;
+});
+ipcMain.on('viewcache:warm', (event, info) => {
+  // Only the visible server tab asks, not the hidden preloading window itself.
+  if (viewwarm.isWarmWindow(event.sender) || !servers) return;
+  const tab = servers.tabs.get(servers.tabForWebContents(event.sender)?.id);
+  if (!tab || tab.view.webContents !== event.sender || !info || typeof info !== 'object') return;
+  viewwarm.warm(tab, info);
 });
 
 // ---- Saved passwords ------------------------------------------------------------
@@ -678,6 +688,7 @@ settingsHandler('settings:save', async (patch) => {
     autostart: !!patch.autostart,
     aggressiveCache: !!patch.aggressiveCache,
     viewCache: !!patch.viewCache,
+    preloadViews: !!patch.preloadViews,
     savePasswords: !!patch.savePasswords,
     tabPosition: ['left', 'right'].includes(patch.tabPosition) ? patch.tabPosition : 'top',
     frameless: !!patch.frameless,

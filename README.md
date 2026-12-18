@@ -75,6 +75,7 @@ src/
   servers.js         one WebContentsView + session per Odoo server
   cache.js           HTTP cache header rules for Odoo static content
   viewcache.js       disk store for view definitions
+  viewwarm.js        background preloading of each app's views into that store
   passwords.js       saved logins, encrypted with Electron safeStorage
   preload.js         Odoo page bridge: notifications, view cache, login autofill
   config.js          settings store (userData/config.json)

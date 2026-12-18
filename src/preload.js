@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('hajjaj', {
     get: (key) => ipcRenderer.invoke('viewcache:get', key),
     put: (key, result) => ipcRenderer.invoke('viewcache:put', key, result),
     clear: () => ipcRenderer.invoke('viewcache:clear'),
+    warm: (info) => ipcRenderer.send('viewcache:warm', info),
   },
   hw: {
     status: () => ipcRenderer.invoke('hw:status'),
@@ -215,5 +216,24 @@ contextBridge.executeInMainWorld({
       if (res.ok) res.clone().text().then((t) => storeResponse(k.key, t)).catch(() => {});
       return res;
     };
+
+    // ---- Background view preloading (see viewwarm.js) --------------------------
+    // Once the web client is up and the page is idle, send the default window
+    // action of every app in the menu. The main process decides whether to run.
+    function sendApps() {
+      const root = window.odoo && window.odoo.__WOWL_DEBUG__ && window.odoo.__WOWL_DEBUG__.root;
+      const menu = root && root.env && root.env.services && root.env.services.menu;
+      const v = version();
+      if (!menu || !v || typeof menu.getApps !== 'function') return;
+      const ids = [];
+      for (const app of menu.getApps()) {
+        if (app && app.actionModel === 'ir.actions.act_window' && app.actionID && !ids.includes(app.actionID)) ids.push(app.actionID);
+      }
+      if (ids.length) bridge.warm({ version: v, actions: ids, modern: location.pathname.startsWith('/odoo') });
+    }
+    if (window.top === window) {
+      const later = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(sendApps, { timeout: 10000 }), 15000);
+      if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
+    }
   },
 });

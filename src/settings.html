@@ -105,6 +105,8 @@
       <legend>Views</legend>
       <label class="check"><input id="viewCache" type="checkbox"> Cache view definitions (forms, lists, kanban…)</label>
       <div class="hint">Views open instantly from the cache and are refreshed in the background. The cache resets when modules are upgraded or views are edited (including with Studio).</div>
+      <label class="check"><input id="preloadViews" type="checkbox"> Preload the views of every app after signing in</label>
+      <div class="hint">Opens each app's main screen in a hidden window, once a day, so the first visit is fast too. Odoo 16 and later.</div>
       <div class="hint" id="viewUsed"></div>
     </fieldset>
     <div class="hint">Business data (records, numbers, stock) is never cached.</div>
@@ -362,7 +364,9 @@
     const profiles = state.profiles.length ? state.profiles : [{}];
     profiles.forEach((p, i) => $('serverList').append(serverCard(p, i)));
     renumber();
-    for (const k of ['closeToTray', 'startMinimized', 'autostart', 'aggressiveCache', 'viewCache', 'savePasswords', 'frameless']) $(k).checked = !!state[k];
+    for (const k of ['closeToTray', 'startMinimized', 'autostart', 'aggressiveCache', 'viewCache', 'preloadViews', 'savePasswords', 'frameless']) $(k).checked = !!state[k];
+    const syncPreload = () => { $('preloadViews').disabled = !$('viewCache').checked; };
+    $('viewCache').addEventListener('change', syncPreload); syncPreload();
     $('globalHotkey').value = state.globalHotkey || '';
     $('tabPosition').value = state.tabPosition || 'top';
     $('cacheSizeMB').value = state.cacheSizeMB;
@@ -394,7 +398,7 @@
         color: fs.dataset.color,
       })),
       closeToTray: $('closeToTray').checked, startMinimized: $('startMinimized').checked, autostart: $('autostart').checked,
-      aggressiveCache: $('aggressiveCache').checked, viewCache: $('viewCache').checked, savePasswords: $('savePasswords').checked,
+      aggressiveCache: $('aggressiveCache').checked, viewCache: $('viewCache').checked, preloadViews: $('preloadViews').checked, savePasswords: $('savePasswords').checked,
       cacheSizeMB: $('cacheSizeMB').value, globalHotkey: $('globalHotkey').value, tabPosition: $('tabPosition').value, frameless: $('frameless').checked,
       hardware: {
         printer: { type: $('pType').value, host: $('pHost').value.trim(), port: $('pPort').value, name: $('pName').value,

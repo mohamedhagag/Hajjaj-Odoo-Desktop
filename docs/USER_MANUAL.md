@@ -141,6 +141,12 @@ Hajjaj caches what never changes, so Odoo starts and navigates faster:
 | Record images (avatars, products) | Up to one hour, longer when Odoo marks them with a version |
 | View definitions (form, list, kanban…) | Shown instantly from the cache, refreshed in the background after a minute |
 
+**Preloading (Odoo 16 and later).** About 15 seconds after you sign in, when the app is idle,
+Hajjaj opens the main screen of every app in your Odoo menu in a hidden window, one at a time,
+so their views are in the cache before you first open them. This runs at most once a day per
+server, and again after modules change. Only normal list/kanban/form screens are opened, never
+Discuss or dashboards. Turn it off in **Settings → Caching → Preload the views of every app**.
+
 **Your business data is never cached**: records, prices, stock and numbers always come live from
 the server.
 
@@ -241,6 +247,7 @@ Links starting with `hajjaj://` open in Hajjaj on the current server, for exampl
 | Caching | Aggressive caching | Cache Odoo static files as described in section 6 |
 | | Disk cache size | Maximum size of the file cache |
 | | Cache view definitions | The view cache described in section 6 |
+| | Preload the views of every app | Fill the view cache in the background after sign-in (section 6) |
 | Passwords | Offer to save passwords | Save prompt and login autofill |
 | Hardware | Printer, drawer, scale, scanner, POS integration | See section 7 |
 
