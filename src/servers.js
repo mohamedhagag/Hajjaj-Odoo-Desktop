@@ -13,7 +13,7 @@ const PRELOAD = path.join(__dirname, 'preload.js');
 
 // Size of the tab bar: height when on top, width when on the left/right.
 const BAR_TOP = 38;
-const BAR_SIDE = 56;
+const BAR_SIDE = 44;
 const LOGO_REFRESH = 30 * 60 * 1000;
 
 function logoFile(id) {
