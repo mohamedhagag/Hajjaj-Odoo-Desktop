@@ -41,9 +41,22 @@ On Windows the icon and version details of `Hajjaj.exe` are set by [`build/after
 
 ## Preset builds (ship with a server already set)
 
-Copy `preset.example.json` to `preset.json`, fill in the server, then build
-(`npm run dist`, `npm run dist:win` or `npm run dist:all`). The build bundles
-`preset.json`, which is git-ignored so customer addresses stay out of the repo.
+The easy way is the interactive script:
+
+```bash
+./build.sh
+```
+
+It asks which preset to use (one from `presets/`, a new one it creates there
+for you, or none for a generic build), the version and the platforms. Preset
+builds get the preset name in their file names, e.g.
+`dist/Hajjaj-0.5.2-acme-x86_64.AppImage`. If you changed the version, the script
+commits `package.json` and pushes it after a successful build. `presets/*.json`
+is git-ignored, so customer addresses stay out of the repo.
+
+By hand: copy `preset.example.json` to `preset.json`, fill in the server, then
+build (`npm run dist`, `npm run dist:win` or `npm run dist:all`). The build
+bundles `preset.json` when it exists.
 
 - On first start the app uses the preset's servers and settings (any key from
   the settings file, e.g. `frameless`, `tabPosition`, `closeToTray`) and opens
