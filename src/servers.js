@@ -170,7 +170,8 @@ class ServerManager {
     return u.toString();
   }
 
-  topbarVisible() { return this.profiles().length > 1; }
+  // Frameless windows always need the bar: it is the drag area and holds the window buttons.
+  topbarVisible() { return this.profiles().length > 1 || !!config.get('frameless'); }
 
   layout() {
     if (this.win.isDestroyed()) return;
@@ -354,11 +355,24 @@ class ServerManager {
   }
 
   barState() {
-    return { position: this.barPosition(), servers: this.state() };
+    return {
+      position: this.barPosition(),
+      servers: this.state(),
+      frameless: !!config.get('frameless'),
+      maximized: !this.win.isDestroyed() && this.win.isMaximized(),
+    };
   }
 
   origins() {
     return this.profiles().map((p) => originOf(p.serverUrl)).filter(Boolean);
+  }
+
+  // Close every tab before its window is destroyed (views are not closed with it).
+  destroy() {
+    for (const tab of this.tabs.values()) {
+      if (!tab.view.webContents.isDestroyed()) tab.view.webContents.close();
+    }
+    this.tabs.clear();
   }
 
   allSessions() {

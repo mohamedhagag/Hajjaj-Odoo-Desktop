@@ -7,8 +7,6 @@
   html, body { margin: 0; height: 100%; overflow: hidden; }
   body { font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; color: #e6ebf2; user-select: none; background: #2f3a4a; }
   #bar { position: fixed; display: flex; gap: 4px; background: #2f3a4a; }
-  button.gear { border: 0; background: transparent; cursor: pointer; font-size: 32px; line-height: 32px; width: 36px; height: 36px; padding: 0; border-radius: 8px; color: #c9d2de; display: grid; place-items: center; flex: none; }
-  button.gear:hover { background: #3d4a5d; color: #fff; }
   .tabs { display: flex; gap: 2px; flex: 1; scrollbar-width: none; }
   .tab { position: relative; display: flex; align-items: center; cursor: pointer; border: 1px solid transparent; }
   .tab:hover { background: #3d4a5d; }
@@ -16,7 +14,8 @@
   .tab:not(.loaded) .icon { opacity: .55; }
   .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
   .badge { background: #dc2626; color: #fff; border-radius: 9px; font-size: 11px; padding: 0 6px; line-height: 17px; font-weight: 600; }
-  img.logo { width: 22px; height: 22px; }
+  img.logo { width: 22px; height: 22px; cursor: pointer; border-radius: 5px; padding: 3px; flex: none; }
+  img.logo:hover { background: #3d4a5d; }
 
   /* --- top: logo + name --- */
   body.top #bar { top: 0; left: 0; right: 0; height: 38px; align-items: center; padding: 0 4px; border-bottom: 1px solid #222b38; box-sizing: border-box; }
@@ -36,14 +35,35 @@
   body.left .icon.img, body.right .icon.img { width: 26px; height: 26px; object-fit: contain; border-radius: 5px; background: #fff; }
   body.left .icon.letter, body.right .icon.letter { width: 26px; height: 26px; border-radius: 6px; color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; }
   body.left .tab .badge, body.right .tab .badge { position: absolute; top: -4px; right: -5px; font-size: 10px; padding: 0 5px; line-height: 15px; border: 2px solid #2f3a4a; }
-  body.left img.logo, body.right img.logo { width: 26px; height: 26px; margin-bottom: 2px; }
+  body.left img.logo, body.right img.logo { width: 26px; height: 26px; margin-bottom: 2px; padding: 3px; }
+
+  /* --- frameless: the bar moves the window and holds the window buttons --- */
+  .winctl { display: none; flex: none; }
+  body.frameless .winctl { display: flex; }
+  body.frameless #bar { -webkit-app-region: drag; }
+  body.frameless .tab, body.frameless button, body.frameless .logo { -webkit-app-region: no-drag; }
+  .winctl button { border: 0; background: transparent; color: #c9d2de; cursor: pointer; padding: 0; display: grid; place-items: center; border-radius: 6px; }
+  .winctl button:hover { background: #3d4a5d; color: #fff; }
+  .winctl button.close:hover { background: #dc2626; color: #fff; }
+  .winctl svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 1.3; fill: none; }
+  body.top .winctl { gap: 2px; margin-left: 4px; }
+  body.top .winctl button { width: 36px; height: 30px; }
+  body.left .winctl, body.right .winctl { flex-direction: column; gap: 2px; padding-bottom: 2px; }
+  body.left .winctl button, body.right .winctl button { width: 32px; height: 26px; }
+  body.left.frameless #bar, body.right.frameless #bar { flex-direction: column; }
+  /* In the side bars the buttons go to the top, like a title bar. */
+  body.left .winctl, body.right .winctl { order: -1; margin-bottom: 4px; }
 </style>
 </head>
 <body class="top">
 <div id="bar">
-  <img class="logo" src="../build/icon.png" alt="">
+  <img class="logo" id="settings" src="../build/icon.png" alt="Settings" title="Settings (Ctrl+,)">
   <div class="tabs" id="tabs"></div>
-  <button class="gear" id="settings" title="Settings (Ctrl+,)">⚙</button>
+  <div class="winctl">
+    <button id="wmin" title="Minimize"><svg viewBox="0 0 12 12"><path d="M1 6.5h10"/></svg></button>
+    <button id="wmax" title="Maximize"><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9"/></svg></button>
+    <button id="wclose" class="close" title="Close"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button>
+  </div>
 </div>
 <script>
   const tabs = document.getElementById('tabs');
@@ -70,8 +90,18 @@
     return dot;
   }
 
-  function render({ position, servers }) {
-    document.body.className = position;
+  const MAX_ICON = '<svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9"/></svg>';
+  const RESTORE_ICON = '<svg viewBox="0 0 12 12"><rect x="1.5" y="3.5" width="7" height="7"/><path d="M3.5 3.5v-2h7v7h-2"/></svg>';
+  let lastMax = null;
+
+  function render({ position, servers, frameless, maximized }) {
+    document.body.className = position + (frameless ? ' frameless' : '');
+    if (frameless && maximized !== lastMax) {
+      lastMax = maximized;
+      const b = document.getElementById('wmax');
+      b.innerHTML = maximized ? RESTORE_ICON : MAX_ICON;
+      b.title = maximized ? 'Restore' : 'Maximize';
+    }
     const side = position !== 'top';
     tabs.textContent = '';
     servers.forEach((s, i) => {
@@ -98,6 +128,13 @@
   }
   window.topbar.onState(render);
   document.getElementById('settings').addEventListener('click', () => window.topbar.openSettings());
+  document.getElementById('wmin').addEventListener('click', () => window.topbar.windowAction('minimize'));
+  document.getElementById('wmax').addEventListener('click', () => window.topbar.windowAction('maximize'));
+  document.getElementById('wclose').addEventListener('click', () => window.topbar.windowAction('close'));
+  // Double-clicking the empty bar maximizes, like a system title bar.
+  document.getElementById('bar').addEventListener('dblclick', (e) => {
+    if (document.body.classList.contains('frameless') && !e.target.closest('.tab, button, .logo')) window.topbar.windowAction('maximize');
+  });
 </script>
 </body>
 </html>

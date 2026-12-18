@@ -83,6 +83,8 @@
         <option value="right">Right — icons only</option>
       </select>
       <div class="hint">Shown when you have more than one server. Each tab uses the company logo from that Odoo server.</div>
+      <label class="check"><input id="frameless" type="checkbox"> Hide the system title bar</label>
+      <div class="hint">The tab bar is always shown and holds the minimize, maximize and close buttons. Drag the empty part of the bar to move the window. Changing this reloads the window.</div>
       <label class="field" for="globalHotkey">Show/hide hotkey</label>
       <input id="globalHotkey" type="text" placeholder="CommandOrControl+Alt+H">
       <div class="hint">Leave empty to turn it off. On Wayland your desktop may ask you to confirm it.</div>
@@ -350,7 +352,7 @@
     const profiles = state.profiles.length ? state.profiles : [{}];
     profiles.forEach((p, i) => $('serverList').append(serverCard(p, i)));
     renumber();
-    for (const k of ['closeToTray', 'startMinimized', 'autostart', 'aggressiveCache', 'viewCache', 'savePasswords']) $(k).checked = !!state[k];
+    for (const k of ['closeToTray', 'startMinimized', 'autostart', 'aggressiveCache', 'viewCache', 'savePasswords', 'frameless']) $(k).checked = !!state[k];
     $('globalHotkey').value = state.globalHotkey || '';
     $('tabPosition').value = state.tabPosition || 'top';
     $('cacheSizeMB').value = state.cacheSizeMB;
@@ -383,7 +385,7 @@
       })),
       closeToTray: $('closeToTray').checked, startMinimized: $('startMinimized').checked, autostart: $('autostart').checked,
       aggressiveCache: $('aggressiveCache').checked, viewCache: $('viewCache').checked, savePasswords: $('savePasswords').checked,
-      cacheSizeMB: $('cacheSizeMB').value, globalHotkey: $('globalHotkey').value, tabPosition: $('tabPosition').value,
+      cacheSizeMB: $('cacheSizeMB').value, globalHotkey: $('globalHotkey').value, tabPosition: $('tabPosition').value, frameless: $('frameless').checked,
       hardware: {
         printer: { type: $('pType').value, host: $('pHost').value.trim(), port: $('pPort').value, name: $('pName').value,
                    path: $('pPath').value, baud: $('pBaud').value, width: $('pWidth').value, cut: $('pCut').checked },

@@ -92,6 +92,7 @@ function createMainWindow() {
     icon: path.join(ASSETS, 'icon.png'),
     show: false,
     autoHideMenuBar: true,
+    frame: !config.get('frameless'),
     backgroundColor: '#f9efe5',
     webPreferences: {
       preload: path.join(__dirname, 'topbar-preload.js'),
@@ -99,6 +100,7 @@ function createMainWindow() {
       sandbox: true,
     },
   });
+  const win = mainWindow;
   if (config.get('maximized')) mainWindow.maximize();
   mainWindow.loadFile(path.join(__dirname, 'topbar.html'));
 
@@ -112,14 +114,13 @@ function createMainWindow() {
     if (!(startHidden || config.get('startMinimized'))) mainWindow.show();
   });
 
-  const saveBounds = () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    const maximized = mainWindow.isMaximized();
-    config.set(maximized ? { maximized } : { maximized, bounds: mainWindow.getNormalBounds() });
-  };
+  const saveBounds = () => { if (mainWindow === win) saveBoundsNow(win); };
   mainWindow.on('resize', saveBounds);
   mainWindow.on('move', saveBounds);
   mainWindow.on('focus', () => servers?.active()?.view.webContents.focus());
+  // The frameless bar swaps its maximize / restore button.
+  mainWindow.on('maximize', refreshUi);
+  mainWindow.on('unmaximize', refreshUi);
 
   mainWindow.on('close', (e) => {
     saveBounds();
@@ -128,7 +129,7 @@ function createMainWindow() {
       mainWindow.hide();
     }
   });
-  mainWindow.on('closed', () => { mainWindow = null; servers = null; });
+  mainWindow.on('closed', () => { if (mainWindow === win) { mainWindow = null; servers = null; } });
 
   const first = config.get('activeProfile') || config.get('profiles')[0]?.id;
   servers.activate(first);
@@ -138,6 +139,27 @@ function createMainWindow() {
     pendingDeepLink = null;
   }
   return mainWindow;
+}
+
+// The title bar (frame) can only be chosen when a window is created, so
+// switching it rebuilds the main window. Server tabs load again.
+function recreateMainWindow() {
+  if (!mainWindow) return;
+  const old = mainWindow;
+  const wasVisible = old.isVisible();
+  saveBoundsNow(old);
+  servers?.destroy();
+  mainWindow = null;
+  servers = null;
+  old.destroy();
+  createMainWindow();
+  if (wasVisible) mainWindow.once('ready-to-show', () => showWindow());
+}
+
+function saveBoundsNow(win) {
+  if (!win || win.isDestroyed()) return;
+  const maximized = win.isMaximized();
+  config.set(maximized ? { maximized } : { maximized, bounds: win.getNormalBounds() });
 }
 
 // Window title, top bar, tray and menu follow the server tabs.
@@ -507,6 +529,12 @@ async function onTabNavigate(tab, url) {
 ipcMain.on('topbar:ready', () => refreshUi());
 ipcMain.on('topbar:switch', (_e, id) => switchServer(id));
 ipcMain.on('topbar:settings', openSettings);
+ipcMain.on('topbar:window', (event, action) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return;
+  if (action === 'minimize') mainWindow.minimize();
+  else if (action === 'maximize') { if (mainWindow.isMaximized()) mainWindow.unmaximize(); else mainWindow.maximize(); }
+  else if (action === 'close') mainWindow.close();
+});
 
 // ---- IPC: settings window ----------------------------------------------------------
 function fromSettings(event) {
@@ -607,6 +635,7 @@ settingsHandler('settings:save', async (patch) => {
     viewCache: !!patch.viewCache,
     savePasswords: !!patch.savePasswords,
     tabPosition: ['left', 'right'].includes(patch.tabPosition) ? patch.tabPosition : 'top',
+    frameless: !!patch.frameless,
     cacheSizeMB: Math.max(100, Math.min(10240, parseInt(patch.cacheSizeMB, 10) || 1024)),
     globalHotkey: String(patch.globalHotkey || '').trim(),
     hardware: h,
@@ -623,6 +652,7 @@ settingsHandler('settings:save', async (patch) => {
   const hotkeyOk = registerHotkey();
 
   if (!mainWindow) createMainWindow();
+  else if (before.frameless !== next.frameless) recreateMainWindow();
   else servers.sync();
   const hwStatus = await hardware.apply();
 

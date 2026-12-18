@@ -36,6 +36,7 @@ const DEFAULTS = {
   viewCache: true,        // cache get_views responses
   savePasswords: true,    // offer to save and fill Odoo logins
   tabPosition: 'top',     // server tab bar: top | left | right (left/right: icons only)
+  frameless: false,       // hide the system title bar; the tab bar holds the window buttons
   globalHotkey: 'CommandOrControl+Alt+H',
   zoomFactor: 1,
   bounds: null,
