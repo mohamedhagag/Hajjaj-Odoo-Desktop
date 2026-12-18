@@ -1,0 +1,71 @@
+<p align="center"><img src="build/icon.png" width="120" alt="Hajjaj"></p>
+
+<h1 align="center">Hajjaj</h1>
+<p align="center">A fast desktop client for Odoo, for Linux and Windows, by Hajjaj Digital Solutions.</p>
+
+---
+
+Hajjaj wraps the Odoo web client in a desktop app (Electron, Chromium engine) and adds what a
+browser tab can't: aggressive caching, several Odoo servers side by side, a tray icon with unread
+counts, saved logins, and direct access to point-of-sale hardware.
+
+## Features
+
+| | |
+|---|---|
+| **Multiple servers** | One tab per Odoo server or database, each with its own login. Switch with the top bar, the tray or `Ctrl+1…9`. |
+| **Aggressive caching** | Hashed JS/CSS bundles cached for a year; static files, fonts and record images cached on disk; business data never cached. |
+| **View definition cache** | Form/list/kanban definitions (`get_views`) served instantly from disk and refreshed in the background; reset automatically on module upgrades and view edits (including Studio). |
+| **Tray and notifications** | Runs in the tray, red dot and taskbar badge for unread messages, native notifications that bring the window back. |
+| **Saved passwords** | Offers to save Odoo logins and fills them in; encrypted with the system keyring (KWallet, GNOME Keyring, Windows DPAPI). |
+| **Hardware** | ESC/POS receipt printers (network, USB, serial), cash drawer, serial scales and scanners, and a local IoT Box compatible service for Odoo POS. WebUSB/WebHID/Web Serial for custom modules. |
+| **Productivity** | Global show/hide hotkey, `Ctrl+.` debug mode toggle, `hajjaj://` deep links, start at login, remembered window size and zoom, offline retry page. |
+
+See the [User Manual](docs/USER_MANUAL.md) for how to use each feature.
+
+## Download / build
+
+Requirements: Node.js 20+ and npm. Builds run on Linux.
+
+```bash
+npm install
+npm start                  # run from source
+npm run dist               # Linux AppImage           -> dist/Hajjaj-<version>-x86_64.AppImage
+npm run dist:win           # Windows portable + zip   -> dist/Hajjaj-Portable-<version>.exe, dist/Hajjaj-<version>-x64.zip
+npm run dist:win-installer # Windows NSIS installer (needs Wine on Linux)
+npm run dist:all           # Linux + Windows
+```
+
+On Windows the icon and version details of `Hajjaj.exe` are set by [`build/afterPack.js`](build/afterPack.js)
+(pure JavaScript, no Wine needed).
+
+## Project layout
+
+```
+src/
+  main.js            app lifecycle, window, tray, menus, settings and password IPC
+  servers.js         one WebContentsView + session per Odoo server
+  cache.js           HTTP cache header rules for Odoo static content
+  viewcache.js       disk store for view definitions
+  passwords.js       saved logins, encrypted with Electron safeStorage
+  preload.js         Odoo page bridge: notifications, view cache, login autofill
+  config.js          settings store (userData/config.json)
+  hardware/          ESC/POS encoding, printers, serial devices, IoT Box bridge
+  settings.html      settings window
+  topbar.html        server tab bar
+  offline.html       shown when a server can't be reached
+build/               icons, logo source, afterPack hook
+docs/USER_MANUAL.md  end-user documentation
+```
+
+## Where data is stored
+
+| | Linux | Windows |
+|---|---|---|
+| Settings, caches, logins | `~/.config/Hajjaj/` | `%APPDATA%\Hajjaj\` |
+
+Saved passwords (`credentials.json`) only hold data encrypted by the system keyring.
+
+## License
+
+Proprietary. © Hajjaj Digital Solutions. Odoo is a trademark of Odoo S.A.; Hajjaj is not affiliated with Odoo S.A.

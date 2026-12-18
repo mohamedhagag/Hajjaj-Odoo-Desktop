@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Hajjaj Settings</title>
+<style>
+  :root { --blue: #1f3f8f; --orange: #c4643f; --cream: #f9efe5; --ink: #2b2f3a; --muted: #6b6f7a; --line: #e6d8c8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--cream); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 14px; padding: 18px 28px 6px; }
+  header img { width: 48px; height: 48px; }
+  header h1 { margin: 0; font-size: 19px; letter-spacing: .12em; color: var(--orange); font-weight: 600; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 12px; letter-spacing: .08em; }
+  nav { display: flex; gap: 4px; padding: 8px 28px 0; border-bottom: 1px solid var(--line); }
+  nav button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 12px; color: var(--muted); font-weight: 500; }
+  nav button.on { color: var(--blue); border-bottom-color: var(--blue); }
+  form { padding: 4px 28px 18px; }
+  section { display: none; } section.on { display: block; }
+  fieldset { border: 1px solid var(--line); border-radius: 10px; background: #fffaf5; margin: 14px 0; padding: 12px 16px 14px; }
+  legend { padding: 0 6px; color: var(--blue); font-weight: 600; }
+  label.field { display: block; margin: 10px 0 4px; font-weight: 500; }
+  input[type=text], input[type=number], select { width: 100%; padding: 7px 10px; border: 1px solid #d9c9b7; border-radius: 7px; font: inherit; background: #fff; color: var(--ink); }
+  input:focus, select:focus { outline: 2px solid color-mix(in srgb, var(--blue) 40%, transparent); border-color: var(--blue); }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .check { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  .check input { accent-color: var(--blue); width: 16px; height: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row input { width: 120px; }
+  button { font: inherit; border-radius: 7px; padding: 7px 14px; cursor: pointer; border: 1px solid transparent; }
+  .primary { background: var(--blue); color: #fff; }
+  .primary:hover { filter: brightness(1.1); }
+  .secondary { background: transparent; border-color: #cdbca8; color: var(--ink); }
+  .secondary:hover { background: #f3e6d7; }
+  .danger { background: transparent; color: #b42318; border-color: #e7b4ad; padding: 4px 10px; font-size: 12px; }
+  .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+  .server { position: relative; }
+  .server legend { display: flex; align-items: center; gap: 8px; }
+  .swatches { display: flex; gap: 6px; margin-top: 6px; }
+  .swatch { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; padding: 0; }
+  .swatch.on { border-color: var(--ink); }
+  .server .remove { position: absolute; top: 10px; right: 12px; }
+  .status { font-size: 12px; padding: 8px 10px; border-radius: 7px; background: #f3e6d7; margin-top: 10px; white-space: pre-line; }
+  .hide { display: none !important; }
+  #msg { min-height: 20px; font-size: 13px; padding: 0 28px; }
+  #msg.error { color: #b42318; } #msg.ok { color: #1a7f37; } #msg.warn { color: #9a6700; }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 0 28px 18px; }
+  .ver { color: var(--muted); font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="../build/icon.png" alt="">
+  <div><h1>HAJJAJ</h1><p>Desktop client for Odoo</p></div>
+</header>
+<nav id="nav">
+  <button type="button" data-tab="servers" class="on">Servers</button>
+  <button type="button" data-tab="general">General</button>
+  <button type="button" data-tab="caching">Caching</button>
+  <button type="button" data-tab="passwords">Passwords</button>
+  <button type="button" data-tab="hardware">Hardware</button>
+</nav>
+<form id="form" autocomplete="off">
+  <!-- Servers -->
+  <section id="servers" class="on">
+    <div id="serverList"></div>
+    <button type="button" class="secondary" id="addServer">+ Add server</button>
+    <div class="hint" style="margin-top:8px">Each server keeps its own login. With more than one server a tab bar appears; switch with Ctrl+1…9.</div>
+  </section>
+
+  <!-- General -->
+  <section id="general">
+    <fieldset>
+      <legend>Behaviour</legend>
+      <label class="check"><input id="closeToTray" type="checkbox"> Keep running in the tray when the window is closed</label>
+      <label class="check"><input id="startMinimized" type="checkbox"> Start hidden in the tray</label>
+      <label class="check"><input id="autostart" type="checkbox"> Start when I log in</label>
+      <label class="field" for="globalHotkey">Show/hide hotkey</label>
+      <input id="globalHotkey" type="text" placeholder="CommandOrControl+Alt+H">
+      <div class="hint">Leave empty to turn it off. On Wayland your desktop may ask you to confirm it.</div>
+    </fieldset>
+  </section>
+
+  <!-- Caching -->
+  <section id="caching">
+    <fieldset>
+      <legend>Files</legend>
+      <label class="check"><input id="aggressiveCache" type="checkbox"> Aggressive caching of Odoo assets, fonts and images</label>
+      <label class="field" for="cacheSizeMB">Disk cache size</label>
+      <div class="row"><input id="cacheSizeMB" type="number" min="100" max="10240" step="100"> MB <span class="hint" id="cacheUsed"></span></div>
+    </fieldset>
+    <fieldset>
+      <legend>Views</legend>
+      <label class="check"><input id="viewCache" type="checkbox"> Cache view definitions (forms, lists, kanban…)</label>
+      <div class="hint">Views open instantly from the cache and are refreshed in the background. The cache resets when modules are upgraded or views are edited (including with Studio).</div>
+      <div class="hint" id="viewUsed"></div>
+    </fieldset>
+    <div class="hint">Business data (records, numbers, stock) is never cached.</div>
+    <div class="actions" style="justify-content:flex-start"><button type="button" class="secondary" id="clearCache">Clear all caches now</button></div>
+  </section>
+
+  <!-- Passwords -->
+  <section id="passwords">
+    <fieldset>
+      <legend>Saved logins</legend>
+      <label class="check"><input id="savePasswords" type="checkbox"> Offer to save passwords and fill them in on the Odoo login page</label>
+      <div class="hint" id="pwBackend"></div>
+      <div id="pwList" style="margin-top:10px"></div>
+    </fieldset>
+  </section>
+
+  <!-- Hardware -->
+  <section id="hardware">
+    <fieldset>
+      <legend>Receipt printer</legend>
+      <label class="field" for="pType">Connection</label>
+      <select id="pType">
+        <option value="none">None</option>
+        <option value="network">Network ESC/POS printer (IP, port 9100)</option>
+        <option value="cups" id="optQueue">USB ESC/POS printer through CUPS (raw queue)</option>
+        <option value="serial">Serial ESC/POS printer</option>
+        <option value="system">Normal system printer (prints the receipt image)</option>
+      </select>
+      <div class="grid" data-for="network">
+        <div><label class="field" for="pHost">Printer IP</label><input id="pHost" type="text" placeholder="192.168.1.50"></div>
+        <div><label class="field" for="pPort">Port</label><input id="pPort" type="number" placeholder="9100"></div>
+      </div>
+      <div data-for="cups system">
+        <label class="field" for="pName">Printer</label>
+        <select id="pName"></select>
+      </div>
+      <div class="grid" data-for="serial">
+        <div><label class="field" for="pPath">Serial port</label><select id="pPath" class="serialSelect"></select></div>
+        <div><label class="field" for="pBaud">Baud rate</label><input id="pBaud" type="number"></div>
+      </div>
+      <div class="grid" data-for="network cups serial">
+        <div><label class="field" for="pWidth">Paper width</label>
+          <select id="pWidth"><option value="576">80 mm (576 dots)</option><option value="512">80 mm (512 dots)</option><option value="384">58 mm (384 dots)</option></select></div>
+        <div><label class="check" style="margin-top:34px"><input id="pCut" type="checkbox"> Cut paper after receipt</label></div>
+      </div>
+      <div data-for="network cups serial">
+        <label class="check"><input id="dEnabled" type="checkbox"> Cash drawer connected to this printer</label>
+        <div class="grid"><div><select id="dPin"><option value="0">Drawer on pin 2 (most drawers)</option><option value="1">Drawer on pin 5</option></select></div></div>
+      </div>
+      <div class="actions" style="justify-content:flex-start" data-for="network cups serial system">
+        <button type="button" class="secondary" data-test="print">Test print</button>
+        <button type="button" class="secondary" data-test="drawer" data-for="network cups serial">Open drawer</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Scale</legend>
+      <div class="grid">
+        <div><label class="field" for="sPath">Serial port</label><select id="sPath" class="serialSelect"></select></div>
+        <div><label class="field" for="sProtocol">Protocol</label>
+          <select id="sProtocol"><option value="toledo">Mettler Toledo 8217 (send W)</option><option value="continuous">Continuous output</option></select></div>
+        <div><label class="field" for="sBaud">Baud rate</label><input id="sBaud" type="number"></div>
+        <div class="actions" style="justify-content:flex-start;margin-top:30px"><button type="button" class="secondary" data-test="scale">Read weight</button></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Serial barcode scanner</legend>
+      <div class="grid">
+        <div><label class="field" for="scPath">Serial port</label><select id="scPath" class="serialSelect"></select></div>
+        <div><label class="field" for="scBaud">Baud rate</label><input id="scBaud" type="number"></div>
+      </div>
+      <div class="hint">USB scanners that act as a keyboard need no setup. Serial scans are typed into the active Odoo page.</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Odoo POS integration</legend>
+      <label class="check"><input id="bEnabled" type="checkbox"> Act as a local IoT Box for Odoo Point of Sale</label>
+      <div class="row"><label for="bPort">Port</label><input id="bPort" type="number" min="1024" max="65535"></div>
+      <div class="hint" id="bridgeHint"></div>
+    </fieldset>
+    <div class="status" id="hwStatus"></div>
+    <div class="hint" id="serialHint">Serial devices need your user in the "dialout" group.</div>
+  </section>
+</form>
+<div id="msg"></div>
+<div class="bar">
+  <span class="ver" id="version"></span>
+  <span class="actions" style="margin:0">
+    <button type="button" class="secondary" id="cancel">Close</button>
+    <button type="button" class="primary" id="save">Save</button>
+  </span>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const S = window.settings;
+  let state = null;
+  let colors = [];
+  const fmt = (b) => b > 1 << 30 ? (b / (1 << 30)).toFixed(2) + ' GB' : (b / (1 << 20)).toFixed(1) + ' MB';
+  function message(text, kind) { const m = $('msg'); m.textContent = text; m.className = kind || ''; }
+
+  // ---- tabs
+  $('nav').addEventListener('click', (e) => {
+    const t = e.target.dataset.tab; if (!t) return;
+    document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+    document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === t));
+    if (t === 'hardware') refreshHardware();
+    if (t === 'caching') refreshCache();
+    if (t === 'passwords') refreshPasswords();
+  });
+
+  // ---- passwords
+  async function refreshPasswords() {
+    const info = await S.passwords();
+    $('pwBackend').textContent = info.available
+      ? `Passwords are encrypted with your system keyring (${info.backend}).`
+      : `No system keyring is available (${info.backend}), so passwords can't be saved. Make sure KWallet or GNOME Keyring is running.`;
+    const list = $('pwList');
+    list.textContent = '';
+    const names = Object.fromEntries(state.profiles.map((p) => [p.id, p.name]));
+    const rows = info.servers.filter((s) => names[s.profileId] && (s.logins.length || s.never));
+    if (!rows.length) { list.innerHTML = '<div class="hint">No saved passwords yet. Hajjaj offers to save one after you sign in to Odoo.</div>'; return; }
+    for (const s of rows) {
+      const h = document.createElement('div');
+      h.style.cssText = 'font-weight:600;margin:10px 0 4px;color:var(--blue)';
+      h.textContent = names[s.profileId];
+      list.append(h);
+      for (const login of s.logins) {
+        const r = document.createElement('div');
+        r.className = 'row';
+        r.style.cssText = 'justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)';
+        const l = document.createElement('span'); l.textContent = `${login}  ••••••••`;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'danger'; b.textContent = 'Remove';
+        b.addEventListener('click', async () => { await S.passwordRemove(s.profileId, login); refreshPasswords(); });
+        r.append(l, b); list.append(r);
+      }
+      if (s.never) {
+        const r = document.createElement('div');
+        r.className = 'row'; r.style.cssText = 'justify-content:space-between;padding:4px 0';
+        const l = document.createElement('span'); l.className = 'hint'; l.textContent = 'Set to never save passwords';
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'secondary'; b.textContent = 'Allow again';
+        b.addEventListener('click', async () => { await S.passwordNever(s.profileId, false); refreshPasswords(); });
+        r.append(l, b); list.append(r);
+      }
+    }
+  }
+
+  // ---- servers
+  function serverCard(p, i) {
+    const fs = document.createElement('fieldset');
+    fs.className = 'server';
+    fs.dataset.id = p.id || '';
+    fs.dataset.color = p.color || colors[i % colors.length];
+    fs.innerHTML = `
+      <legend><span class="dotc" style="display:inline-block;width:10px;height:10px;border-radius:50%"></span> <span class="title"></span></legend>
+      <button type="button" class="danger remove">Remove</button>
+      <div class="grid">
+        <div><label class="field">Name</label><input type="text" class="name" placeholder="e.g. Main ERP"></div>
+        <div><label class="field">Database <span class="hint">(optional)</span></label><input type="text" class="db" placeholder="single-database servers: empty"></div>
+      </div>
+      <label class="field">Server address</label><input type="text" class="url" placeholder="https://erp.example.com">
+      <div class="swatches"></div>`;
+    fs.querySelector('.name').value = p.name || '';
+    fs.querySelector('.db').value = p.database || '';
+    fs.querySelector('.url').value = p.serverUrl || '';
+    const sw = fs.querySelector('.swatches');
+    colors.forEach((c) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.style.background = c; b.dataset.c = c;
+      b.addEventListener('click', () => { fs.dataset.color = c; paint(fs); });
+      sw.append(b);
+    });
+    fs.querySelector('.remove').addEventListener('click', () => { fs.remove(); renumber(); });
+    fs.querySelector('.name').addEventListener('input', () => paint(fs));
+    paint(fs);
+    return fs;
+  }
+  function paint(fs) {
+    fs.querySelector('.dotc').style.background = fs.dataset.color;
+    fs.querySelectorAll('.swatch').forEach((b) => b.classList.toggle('on', b.dataset.c === fs.dataset.color));
+    renumber();
+  }
+  function renumber() {
+    const cards = [...document.querySelectorAll('.server')];
+    cards.forEach((fs, i) => {
+      fs.querySelector('.title').textContent = fs.querySelector('.name').value || `Server ${i + 1}`;
+      fs.querySelector('.remove').classList.toggle('hide', cards.length < 2);
+    });
+  }
+  $('addServer').addEventListener('click', () => {
+    const n = document.querySelectorAll('.server').length;
+    const card = serverCard({}, n);
+    $('serverList').append(card); renumber(); card.querySelector('.url').focus();
+  });
+
+  // ---- hardware form
+  function showPrinterFields() {
+    const t = $('pType').value;
+    document.querySelectorAll('#hardware [data-for]').forEach((el) => el.classList.toggle('hide', !el.dataset.for.split(' ').includes(t)));
+  }
+  $('pType').addEventListener('change', showPrinterFields);
+
+  function fillSelect(sel, items, value, emptyLabel) {
+    sel.textContent = '';
+    const opts = [{ value: '', label: emptyLabel }, ...items];
+    if (value && !items.some((i) => i.value === value)) opts.push({ value, label: `${value} (not connected)` });
+    for (const o of opts) { const el = document.createElement('option'); el.value = o.value; el.textContent = o.label; sel.append(el); }
+    sel.value = value || '';
+  }
+
+  async function refreshHardware() {
+    const h = state.hardware;
+    const lists = await S.hwList();
+    const serialItems = lists.serial.map((p) => ({ value: p.path, label: p.label }));
+    fillSelect($('pPath'), serialItems, $('pPath').value || h.printer.path, 'Choose a port');
+    fillSelect($('sPath'), serialItems, $('sPath').value || h.scale.path, 'No scale');
+    fillSelect($('scPath'), serialItems, $('scPath').value || h.scanner.path, 'No serial scanner');
+    fillSelect($('pName'), lists.printers.map((p) => ({ value: p.name, label: p.displayName + (p.isDefault ? ' (default)' : '') })),
+      $('pName').value || h.printer.name, 'System default printer');
+    const st = await S.hwStatus();
+    const lines = [
+      `Receipt printer: ${st.printer ? 'configured' : 'none'}`,
+      `Cash drawer: ${st.drawer ? 'enabled' : 'off'}`,
+      `Scale: ${st.scale ? 'configured' : 'none'}`,
+      `Serial scanner: ${st.scannerError ? 'error — ' + st.scannerError : st.scanner ? 'listening' : 'none'}`,
+      `IoT service: ${st.bridge ? 'running on 127.0.0.1:' + st.bridge.port : st.bridgeError ? 'error — ' + st.bridgeError : 'off'}`,
+    ];
+    $('hwStatus').textContent = lines.join('\n');
+  }
+
+  $('bPort').addEventListener('input', bridgeHint);
+  function bridgeHint() {
+    $('bridgeHint').textContent = `In Odoo: Point of Sale → Configuration → Settings → IoT Box, set the IP address to 127.0.0.1:${$('bPort').value || 8070}. Works with the classic IoT Box/PosBox connection.`;
+  }
+
+  // ---- load
+  (async () => {
+    state = await S.get();
+    colors = state.colors;
+    if (state.platform === 'win32') {
+      $('optQueue').textContent = 'USB ESC/POS printer through the Windows print queue (raw)';
+      $('serialHint').textContent = 'Serial devices show up as COM ports. Close other programs that use the port.';
+      $('globalHotkey').nextElementSibling.textContent = 'Leave empty to turn it off.';
+    } else if (state.platform === 'darwin') {
+      $('serialHint').textContent = '';
+    }
+    $('version').textContent = `Hajjaj ${state.appVersion}`;
+    const profiles = state.profiles.length ? state.profiles : [{}];
+    profiles.forEach((p, i) => $('serverList').append(serverCard(p, i)));
+    renumber();
+    for (const k of ['closeToTray', 'startMinimized', 'autostart', 'aggressiveCache', 'viewCache', 'savePasswords']) $(k).checked = !!state[k];
+    $('globalHotkey').value = state.globalHotkey || '';
+    $('cacheSizeMB').value = state.cacheSizeMB;
+
+    const h = state.hardware;
+    $('pType').value = h.printer.type; $('pHost').value = h.printer.host; $('pPort').value = h.printer.port;
+    $('pBaud').value = h.printer.baud; $('pWidth').value = String(h.printer.width); $('pCut').checked = h.printer.cut;
+    $('dEnabled').checked = h.drawer.enabled; $('dPin').value = String(h.drawer.pin);
+    $('sProtocol').value = h.scale.protocol; $('sBaud').value = h.scale.baud; $('scBaud').value = h.scanner.baud;
+    $('bEnabled').checked = h.bridge.enabled; $('bPort').value = h.bridge.port;
+    // selects that need device lists are filled on the Hardware tab
+    fillSelect($('pPath'), [], h.printer.path, 'Choose a port');
+    fillSelect($('sPath'), [], h.scale.path, 'No scale');
+    fillSelect($('scPath'), [], h.scanner.path, 'No serial scanner');
+    fillSelect($('pName'), [], h.printer.name, 'System default printer');
+    showPrinterFields(); bridgeHint();
+
+    if (!state.profiles.length) message('Welcome! Enter your Odoo server address to get started.');
+    document.querySelector('.server .url').focus();
+  })();
+
+  function collect() {
+    return {
+      profiles: [...document.querySelectorAll('.server')].map((fs) => ({
+        id: fs.dataset.id || undefined,
+        name: fs.querySelector('.name').value,
+        serverUrl: fs.querySelector('.url').value,
+        database: fs.querySelector('.db').value,
+        color: fs.dataset.color,
+      })),
+      closeToTray: $('closeToTray').checked, startMinimized: $('startMinimized').checked, autostart: $('autostart').checked,
+      aggressiveCache: $('aggressiveCache').checked, viewCache: $('viewCache').checked, savePasswords: $('savePasswords').checked,
+      cacheSizeMB: $('cacheSizeMB').value, globalHotkey: $('globalHotkey').value,
+      hardware: {
+        printer: { type: $('pType').value, host: $('pHost').value.trim(), port: $('pPort').value, name: $('pName').value,
+                   path: $('pPath').value, baud: $('pBaud').value, width: $('pWidth').value, cut: $('pCut').checked },
+        drawer: { enabled: $('dEnabled').checked, pin: $('dPin').value },
+        scale: { path: $('sPath').value, baud: $('sBaud').value, protocol: $('sProtocol').value },
+        scanner: { path: $('scPath').value, baud: $('scBaud').value },
+        bridge: { enabled: $('bEnabled').checked, port: $('bPort').value },
+      },
+    };
+  }
+
+  async function save(closeAfter) {
+    const res = await S.save(collect());
+    if (!res.ok) { message(res.error, 'error'); return false; }
+    state = await S.get();
+    // new servers got ids: keep them so the next save updates, not duplicates
+    [...document.querySelectorAll('.server')].forEach((fs, i) => { fs.dataset.id = state.profiles[i] ? state.profiles[i].id : ''; });
+    if (res.warnings && res.warnings.length) { message('Saved. ' + res.warnings.join(' '), 'warn'); return true; }
+    message('Saved.', 'ok');
+    if (closeAfter) setTimeout(() => S.close(), 500);
+    return true;
+  }
+
+  $('save').addEventListener('click', () => save(true));
+  $('form').addEventListener('submit', (e) => { e.preventDefault(); save(true); });
+  $('cancel').addEventListener('click', () => S.close());
+
+  // Hardware tests use the settings on screen, so save them first.
+  document.querySelectorAll('[data-test]').forEach((b) => b.addEventListener('click', async () => {
+    if (!(await save(false))) return;
+    message('Working…');
+    const r = await S.hwTest(b.dataset.test);
+    message(r.message, r.ok ? 'ok' : 'error');
+    refreshHardware();
+  }));
+
+  async function refreshCache() {
+    const info = await S.cacheInfo();
+    $('cacheUsed').textContent = `${fmt(info.bytes)} used`;
+    $('viewUsed').textContent = `${info.viewEntries} cached views (${fmt(info.viewBytes)})`;
+  }
+  $('clearCache').addEventListener('click', async () => {
+    await S.clearCache(); await refreshCache(); message('All caches cleared.', 'ok');
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Hajjaj — Can't reach the server</title>
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-items: center; background: #f9efe5; color: #2b2f3a;
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; }
+  img { width: 120px; height: 120px; }
+  h1 { color: #1f3f8f; font-size: 22px; margin: 18px 0 6px; }
+  p { margin: 4px 0; color: #6b6f7a; }
+  code { font-size: 12px; color: #9a5a3a; }
+  button { margin-top: 20px; font: inherit; padding: 9px 22px; border-radius: 8px; border: 0; background: #1f3f8f; color: #fff; cursor: pointer; }
+  button:hover { filter: brightness(1.1); }
+</style>
+</head>
+<body>
+<main>
+  <img src="../build/icon.png" alt="">
+  <h1>Can't reach your Odoo server</h1>
+  <p>Check your connection. Hajjaj will retry automatically.</p>
+  <p><code id="err"></code></p>
+  <p id="countdown"></p>
+  <button id="retry">Retry now</button>
+</main>
+<script>
+  const q = new URLSearchParams(location.search);
+  const target = q.get('url');
+  document.getElementById('err').textContent = q.get('error') || '';
+  const retry = () => { if (/^https?:\/\//.test(target)) location.href = target; };
+  document.getElementById('retry').addEventListener('click', retry);
+  window.addEventListener('online', retry);
+  let left = 15;
+  setInterval(() => {
+    left -= 1;
+    document.getElementById('countdown').textContent = `Retrying in ${left}s`;
+    if (left <= 0) retry();
+  }, 1000);
+</script>
+</body>
+</html>

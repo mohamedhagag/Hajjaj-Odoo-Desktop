@@ -1,0 +1,116 @@
+{
+  "name": "hajjaj",
+  "productName": "Hajjaj",
+  "version": "0.3.0",
+  "description": "Desktop client for Odoo with aggressive caching, tray icon and native notifications",
+  "main": "src/main.js",
+  "author": {
+    "name": "Hajjaj",
+    "email": "noreply@hajjaj.local"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux AppImage",
+    "dist:win": "electron-builder --win portable zip --x64",
+    "dist:all": "electron-builder --linux AppImage --win portable zip --x64",
+    "dist:win-installer": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "com.hajjaj.desktop",
+    "productName": "Hajjaj",
+    "artifactName": "${productName}-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "build/tray*.png",
+      "build/overlay.png",
+      "package.json"
+    ],
+    "protocols": [
+      {
+        "name": "Hajjaj",
+        "schemes": [
+          "hajjaj"
+        ]
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icons",
+      "category": "Office",
+      "executableName": "hajjaj",
+      "synopsis": "Desktop client for Odoo",
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "Hajjaj",
+          "MimeType": "x-scheme-handler/hajjaj;"
+        }
+      }
+    },
+    "deb": {
+      "maintainer": "Hajjaj <noreply@hajjaj.local>"
+    },
+    "rpm": {
+      "fpm": [
+        "--rpm-rpmbuild-define",
+        "_build_id_links none"
+      ]
+    },
+    "asarUnpack": [
+      "node_modules/@serialport/**"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "executableName": "Hajjaj",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Hajjaj",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "afterPack": "build/afterPack.js",
+    "portable": {
+      "artifactName": "${productName}-Portable-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "pe-library": "^1.0.1",
+    "resedit": "^2.0.3"
+  },
+  "desktopName": "hajjaj.desktop",
+  "dependencies": {
+    "serialport": "^13.0.0"
+  }
+}
