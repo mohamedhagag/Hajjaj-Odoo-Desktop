@@ -10,11 +10,11 @@ const { ServerManager, originOf } = require('./servers');
 const viewcache = require('./viewcache');
 const hardware = require('./hardware');
 const passwords = require('./passwords');
+const linuxIntegration = require('./linux-integration');
 
 const APP_NAME = 'Hajjaj';
 const PROTOCOL = 'hajjaj';
 const ASSETS = path.join(__dirname, '..', 'build');
-const TOPBAR_HEIGHT = 38;
 
 app.setName(APP_NAME);
 // Windows needs this for notifications and to group the taskbar button.
@@ -102,7 +102,10 @@ function createMainWindow() {
   if (config.get('maximized')) mainWindow.maximize();
   mainWindow.loadFile(path.join(__dirname, 'topbar.html'));
 
-  servers = new ServerManager(mainWindow, { topbarHeight: TOPBAR_HEIGHT, onChange: refreshUi, onNavigate: onTabNavigate });
+  servers = new ServerManager(mainWindow, { onChange: refreshUi, onNavigate: onTabNavigate });
+  mainWindow.webContents.on('before-input-event', (e, input) => {
+    if (input.type === 'keyDown' && servers && servers.handleKey(input)) e.preventDefault();
+  });
   hardware.init(servers).catch((e) => console.error('[hardware]', e));
 
   mainWindow.once('ready-to-show', () => {
@@ -146,7 +149,7 @@ function refreshUi() {
     const parts = [tab.title !== tab.profile.name ? tab.title : null, multi ? tab.profile.name : null, APP_NAME].filter(Boolean);
     mainWindow.setTitle(parts.join(' — '));
   }
-  mainWindow.webContents.send('topbar:state', servers.state());
+  mainWindow.webContents.send('topbar:state', servers.barState());
   servers.layout();
 
   const unread = servers.unreadTotal();
@@ -198,6 +201,7 @@ function serverMenuItems(withAccelerators) {
     type: 'radio',
     checked: s.active,
     accelerator: withAccelerators && i < 9 ? `CmdOrCtrl+${i + 1}` : undefined,
+    registerAccelerator: false, // handled in ServerManager.handleKey
     click: () => switchServer(s.id),
   }));
 }
@@ -259,7 +263,15 @@ function buildAppMenu() {
       ],
     },
     { role: 'editMenu' },
-    { label: 'Servers', submenu: serverMenuItems(true) },
+    {
+      label: 'Servers',
+      submenu: [
+        ...serverMenuItems(true),
+        { type: 'separator' },
+        { label: 'Next server', accelerator: 'Ctrl+Tab', registerAccelerator: false, click: () => servers?.cycle(1) },
+        { label: 'Previous server', accelerator: 'Ctrl+Shift+Tab', registerAccelerator: false, click: () => servers?.cycle(-1) },
+      ],
+    },
     {
       label: 'Navigate',
       submenu: [
@@ -594,6 +606,7 @@ settingsHandler('settings:save', async (patch) => {
     aggressiveCache: !!patch.aggressiveCache,
     viewCache: !!patch.viewCache,
     savePasswords: !!patch.savePasswords,
+    tabPosition: ['left', 'right'].includes(patch.tabPosition) ? patch.tabPosition : 'top',
     cacheSizeMB: Math.max(100, Math.min(10240, parseInt(patch.cacheSizeMB, 10) || 1024)),
     globalHotkey: String(patch.globalHotkey || '').trim(),
     hardware: h,
@@ -637,6 +650,7 @@ app.on('second-instance', (_e, argv) => {
 });
 
 app.whenReady().then(() => {
+  linuxIntegration.integrate({ appName: APP_NAME, iconPath: path.join(ASSETS, 'icon.png'), protocol: PROTOCOL });
   buildAppMenu();
   createTray();
   registerHotkey();

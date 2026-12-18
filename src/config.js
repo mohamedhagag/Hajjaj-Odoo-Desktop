@@ -35,6 +35,7 @@ const DEFAULTS = {
   aggressiveCache: true,  // rewrite cache headers for static content
   viewCache: true,        // cache get_views responses
   savePasswords: true,    // offer to save and fill Odoo logins
+  tabPosition: 'top',     // server tab bar: top | left | right (left/right: icons only)
   globalHotkey: 'CommandOrControl+Alt+H',
   zoomFactor: 1,
   bounds: null,

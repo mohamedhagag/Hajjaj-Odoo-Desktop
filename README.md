@@ -13,7 +13,7 @@ counts, saved logins, and direct access to point-of-sale hardware.
 
 | | |
 |---|---|
-| **Multiple servers** | One tab per Odoo server or database, each with its own login. Switch with the top bar, the tray or `Ctrl+1…9`. |
+| **Multiple servers** | One tab per Odoo server or database, each with its own login and its company logo as the tab icon. Tab bar on the top, left or right (icons only). Switch with the tab bar, the tray, `Ctrl+Tab` or `Ctrl+1…9`. |
 | **Aggressive caching** | Hashed JS/CSS bundles cached for a year; static files, fonts and record images cached on disk; business data never cached. |
 | **View definition cache** | Form/list/kanban definitions (`get_views`) served instantly from disk and refreshed in the background; reset automatically on module upgrades and view edits (including Studio). |
 | **Tray and notifications** | Runs in the tray, red dot and taskbar badge for unread messages, native notifications that bring the window back. |
@@ -50,9 +50,10 @@ src/
   passwords.js       saved logins, encrypted with Electron safeStorage
   preload.js         Odoo page bridge: notifications, view cache, login autofill
   config.js          settings store (userData/config.json)
+  linux-integration.js  AppImage menu entry, icons and hajjaj:// handler
   hardware/          ESC/POS encoding, printers, serial devices, IoT Box bridge
   settings.html      settings window
-  topbar.html        server tab bar
+  topbar.html        server tab bar (top, left or right)
   offline.html       shown when a server can't be reached
 build/               icons, logo source, afterPack hook
 docs/USER_MANUAL.md  end-user documentation

@@ -56,10 +56,18 @@ Add more servers in **Settings → Servers → + Add server**. Each server:
 - has its own cache and saved passwords;
 - gets a colour, shown as a dot in the tab bar.
 
-As soon as there are two or more servers, a **tab bar** appears at the top of the window.
-Each tab shows the server's unread count. Switch servers by:
+As soon as there are two or more servers, a **tab bar** appears. Each tab shows the server's
+**company logo** (taken from Odoo, the same logo as on your reports) and its unread count.
+Before Hajjaj has loaded a server once, its tab shows the server's colour (or its first letter).
+
+Choose where the tab bar goes in **Settings → General → Server tab bar**:
+
+- **Top**: logo and name;
+- **Left** or **Right**: a narrow bar with icons only; hover a tab to see the server name.
+ Switch servers by:
 
 - clicking a tab,
+- pressing `Ctrl+Tab` (next) or `Ctrl+Shift+Tab` (previous),
 - pressing `Ctrl+1` … `Ctrl+9`,
 - the tray menu → **Servers**.
 
@@ -178,6 +186,7 @@ can use it.
 | Shortcut | Action |
 |---|---|
 | `Ctrl+Alt+H` | Show/hide Hajjaj from anywhere (changeable in Settings) |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous server |
 | `Ctrl+1` … `Ctrl+9` | Switch to server 1…9 |
 | `Ctrl+.` | Turn Odoo debug mode on/off for the current page |
 | `Ctrl+,` | Settings |
@@ -204,7 +213,8 @@ Links starting with `hajjaj://` open in Hajjaj on the current server, for exampl
 | Tab | Setting | Meaning |
 |---|---|---|
 | Servers | Name, address, database, colour | One entry per Odoo server |
-| General | Keep running in the tray | Closing the window hides it instead of quitting |
+| General | Server tab bar | Top (logo and name), Left or Right (icons only) |
+| | Keep running in the tray | Closing the window hides it instead of quitting |
 | | Start hidden in the tray | Start without showing the window |
 | | Start when I log in | Start Hajjaj automatically (hidden) |
 | | Show/hide hotkey | Global shortcut; empty turns it off |
@@ -236,6 +246,11 @@ option, that the printer queue uses a raw / generic text driver. Try the paper w
 
 **Odoo POS doesn't find the IoT Box**: check that *Act as a local IoT Box* is on, the port matches
 the address in Odoo (`127.0.0.1:8070`), and the Hardware tab's status shows the service running.
+
+**The taskbar shows another icon for Hajjaj** (Linux): the AppImage installs its own menu entry
+and icon the first time it starts (`~/.local/share/applications/hajjaj.desktop`). If you also have
+a browser web app called "Hajjaj", close and reopen Hajjaj once after the first start so the panel
+picks up the right entry.
 
 **Start fresh**: quit Hajjaj and delete `~/.config/Hajjaj/` (Linux) or `%APPDATA%\Hajjaj\`
 (Windows). This removes all servers, caches and saved passwords.

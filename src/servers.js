@@ -3,12 +3,22 @@
 // session (own login, cookies and cache). Views are created lazily the first
 // time a server is opened and stay alive so switching is instant.
 const path = require('path');
-const { WebContentsView, BrowserWindow, session, shell, Notification, app, dialog } = require('electron');
+const fs = require('fs');
+const { WebContentsView, BrowserWindow, session, shell, Notification, app, dialog, nativeImage } = require('electron');
 const config = require('./config');
 const cache = require('./cache');
 
 const ASSETS = path.join(__dirname, '..', 'build');
 const PRELOAD = path.join(__dirname, 'preload.js');
+
+// Size of the tab bar: height when on top, width when on the left/right.
+const BAR_TOP = 38;
+const BAR_SIDE = 56;
+const LOGO_REFRESH = 30 * 60 * 1000;
+
+function logoFile(id) {
+  return path.join(app.getPath('userData'), 'logos', `${String(id).replace(/[^\w-]/g, '_')}.png`);
+}
 
 function partitionFor(id) {
   return id === 'default' ? 'persist:hajjaj' : `persist:hajjaj-${id}`;
@@ -102,14 +112,54 @@ function setupSession(partition, origin) {
 class ServerManager {
   /**
    * @param {BrowserWindow} win  main window (its own webContents shows the top bar)
-   * @param {object} hooks       { onChange(), topbarHeight: number }
+   * @param {object} hooks       { onChange(), onNavigate(tab, url) }
    */
   constructor(win, hooks) {
     this.win = win;
     this.hooks = hooks;
     this.tabs = new Map(); // profileId -> tab
     this.activeId = null;
+    this.logos = new Map(); // profileId -> data: URL of the company logo
+    this.logoFetched = new Map(); // profileId -> time of last fetch
+    for (const p of this.profiles()) {
+      try {
+        const img = nativeImage.createFromBuffer(fs.readFileSync(logoFile(p.id)));
+        if (!img.isEmpty()) this.logos.set(p.id, img.toDataURL());
+      } catch { /* no cached logo yet */ }
+    }
     win.on('resize', () => this.layout());
+  }
+
+  // Company logo of a server, shown as its tab icon. Odoo serves it at
+  // /web/binary/company_logo (the signed-in user's company, or the database's
+  // main company before login). Cached on disk so it shows before the tab loads.
+  async fetchLogo(tab, force) {
+    const last = this.logoFetched.get(tab.id) || 0;
+    if (!force && Date.now() - last < LOGO_REFRESH) return;
+    this.logoFetched.set(tab.id, Date.now());
+    try {
+      const u = new URL('/web/binary/company_logo', tab.profile.serverUrl);
+      if (tab.profile.database) u.searchParams.set('dbname', tab.profile.database);
+      const res = await tab.view.webContents.session.fetch(u.toString(), { cache: 'no-cache' });
+      if (!res.ok || !/^image\//.test(res.headers.get('content-type') || '')) return;
+      let img = nativeImage.createFromBuffer(Buffer.from(await res.arrayBuffer()));
+      if (img.isEmpty()) return;
+      const { width, height } = img.getSize();
+      const scale = 128 / Math.max(width, height);
+      if (scale < 1) img = img.resize({ width: Math.round(width * scale), height: Math.round(height * scale), quality: 'best' });
+      const url = img.toDataURL();
+      if (this.logos.get(tab.id) === url) return;
+      this.logos.set(tab.id, url);
+      const file = logoFile(tab.id);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, img.toPNG());
+      this.hooks.onChange();
+    } catch { /* offline or not an Odoo server: keep the coloured dot */ }
+  }
+
+  barPosition() {
+    const pos = config.get('tabPosition');
+    return pos === 'left' || pos === 'right' ? pos : 'top';
   }
 
   profiles() { return config.get('profiles'); }
@@ -125,10 +175,16 @@ class ServerManager {
   layout() {
     if (this.win.isDestroyed()) return;
     const [width, height] = this.win.getContentSize();
-    const top = this.topbarVisible() ? this.hooks.topbarHeight : 0;
-    for (const tab of this.tabs.values()) {
-      tab.view.setBounds({ x: 0, y: top, width, height: Math.max(0, height - top) });
+    const b = { x: 0, y: 0, width, height };
+    if (this.topbarVisible()) {
+      const pos = this.barPosition();
+      if (pos === 'left') { b.x = BAR_SIDE; b.width -= BAR_SIDE; }
+      else if (pos === 'right') b.width -= BAR_SIDE;
+      else { b.y = BAR_TOP; b.height -= BAR_TOP; }
     }
+    b.width = Math.max(0, b.width);
+    b.height = Math.max(0, b.height);
+    for (const tab of this.tabs.values()) tab.view.setBounds(b);
   }
 
   createTab(profile) {
@@ -179,6 +235,14 @@ class ServerManager {
     });
 
     wc.on('did-navigate', (_e, url) => this.hooks.onNavigate && this.hooks.onNavigate(tab, url));
+    wc.on('did-finish-load', () => {
+      if (originOf(wc.getURL()) === originOf(tab.profile.serverUrl)) this.fetchLogo(tab);
+    });
+
+    // Tab switching keys are handled before the page sees them.
+    wc.on('before-input-event', (e, input) => {
+      if (input.type === 'keyDown' && this.handleKey(input)) e.preventDefault();
+    });
 
     wc.on('zoom-changed', () => setTimeout(() => config.set({ zoomFactor: wc.getZoomFactor() }), 50));
 
@@ -214,6 +278,27 @@ class ServerManager {
 
   active() { return this.tabs.get(this.activeId) || null; }
 
+  // Next (+1) / previous (-1) server, wrapping around.
+  cycle(dir) {
+    const ids = this.profiles().map((p) => p.id);
+    if (ids.length < 2) return;
+    const i = ids.indexOf(this.activeId);
+    this.activate(ids[(i + dir + ids.length) % ids.length]);
+  }
+
+  // Ctrl+Tab / Ctrl+Shift+Tab / Ctrl+1..9 (Cmd on macOS). Returns true when handled.
+  handleKey(input) {
+    const mod = process.platform === 'darwin' ? input.meta : input.control;
+    if (!mod || input.alt) return false;
+    if (input.key === 'Tab') { this.cycle(input.shift ? -1 : 1); return true; }
+    if (!input.shift && /^Digit[1-9]$/.test(input.code)) {
+      const p = this.profiles()[parseInt(input.code.slice(5), 10) - 1];
+      if (p) this.activate(p.id);
+      return true;
+    }
+    return false;
+  }
+
   tabForWebContents(wc) {
     for (const tab of this.tabs.values()) if (tab.view.webContents === wc) return tab;
     // Child windows (reports, previews) belong to the server whose session they use.
@@ -227,6 +312,8 @@ class ServerManager {
     const ids = new Set(profiles.map((p) => p.id));
     for (const [id, tab] of this.tabs) {
       if (!ids.has(id)) {
+        this.logos.delete(id);
+        fs.rm(logoFile(id), { force: true }, () => {});
         this.win.contentView.removeChildView(tab.view);
         tab.view.webContents.close();
         this.tabs.delete(id);
@@ -236,6 +323,9 @@ class ServerManager {
       const changed = next.serverUrl !== tab.profile.serverUrl || next.database !== tab.profile.database;
       tab.profile = next;
       if (changed) {
+        this.logos.delete(id);
+        this.logoFetched.delete(id);
+        fs.rm(logoFile(id), { force: true }, () => {});
         setupSession(partitionFor(id), originOf(next.serverUrl));
         if (tab.loaded) tab.view.webContents.loadURL(this.startUrl(next));
       }
@@ -256,8 +346,15 @@ class ServerManager {
   state() {
     return this.profiles().map((p) => {
       const t = this.tabs.get(p.id);
-      return { id: p.id, name: p.name, color: p.color, unread: t ? t.unread : 0, active: p.id === this.activeId, loaded: !!t };
+      return {
+        id: p.id, name: p.name, color: p.color, logo: this.logos.get(p.id) || null,
+        unread: t ? t.unread : 0, active: p.id === this.activeId, loaded: !!t,
+      };
     });
+  }
+
+  barState() {
+    return { position: this.barPosition(), servers: this.state() };
   }
 
   origins() {
