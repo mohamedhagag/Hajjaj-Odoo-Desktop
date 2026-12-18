@@ -52,7 +52,7 @@ function findDeepLink(argv) {
 
 // hajjaj://odoo/action-123  ->  <active server>/odoo/action-123
 function deepLinkToUrl(link) {
-  const tab = servers && servers.active();
+  const tab = servers && servers.activeServer();
   if (!tab) return null;
   const rest = link.slice(`${PROTOCOL}://`.length).replace(/^\/+/, '');
   return new URL('/' + rest, tab.profile.serverUrl).toString();
@@ -135,7 +135,7 @@ function createMainWindow() {
   servers.activate(first);
   if (pendingDeepLink) {
     const url = deepLinkToUrl(pendingDeepLink);
-    if (url) servers.active().view.webContents.loadURL(url);
+    if (url) servers.activate(servers.activeServer().id, url);
     pendingDeepLink = null;
   }
   return mainWindow;
@@ -168,7 +168,9 @@ function refreshUi() {
   const tab = servers.active();
   const multi = config.get('profiles').length > 1;
   if (tab) {
-    const parts = [tab.title !== tab.profile.name ? tab.title : null, multi ? tab.profile.name : null, APP_NAME].filter(Boolean);
+    const parts = tab.web
+      ? [tab.title, APP_NAME]
+      : [tab.title !== tab.profile.name ? tab.title : null, multi ? tab.profile.name : null, APP_NAME].filter(Boolean);
     mainWindow.setTitle(parts.join(' — '));
   }
   mainWindow.webContents.send('topbar:state', servers.barState());
@@ -264,8 +266,9 @@ function createTray() {
 // Odoo 17.2+ uses /odoo/... routes, older versions use /web#...
 function openPath(modern, legacy) {
   showWindow();
-  const tab = servers?.active();
+  let tab = servers?.activeServer();
   if (!tab) return;
+  if (servers.activeId !== tab.id) tab = servers.activate(tab.id);
   const usesModern = tab.view.webContents.getURL().includes('/odoo');
   tab.view.webContents.loadURL(new URL(usesModern ? modern : legacy, tab.profile.serverUrl).toString());
 }
@@ -299,7 +302,9 @@ function buildAppMenu() {
       submenu: [
         { label: 'Back', accelerator: 'Alt+Left', click: () => wc()?.navigationHistory.goBack() },
         { label: 'Forward', accelerator: 'Alt+Right', click: () => wc()?.navigationHistory.goForward() },
-        { label: 'Home', accelerator: 'Alt+Home', click: () => { const t = servers?.active(); if (t) t.view.webContents.loadURL(servers.startUrl(t.profile)); } },
+        { label: 'Home', accelerator: 'Alt+Home', click: () => { const t = servers?.activeServer(); if (t) servers.activate(t.id, servers.startUrl(t.profile)); } },
+        { label: 'Open address…', accelerator: 'CmdOrCtrl+L', registerAccelerator: false, click: () => { showWindow(); servers?.showAddressBar(); } },
+        { label: 'Close tab', accelerator: 'CmdOrCtrl+W', registerAccelerator: false, enabled: !!servers?.active()?.web, click: () => servers?.closeTab(servers.activeId) },
         { type: 'separator' },
         { label: 'Reload', accelerator: 'CmdOrCtrl+R', click: () => wc()?.reload() },
         { label: 'Reload', accelerator: 'F5', visible: false, acceleratorWorksWhenHidden: true, click: () => wc()?.reload() },
@@ -529,6 +534,45 @@ async function onTabNavigate(tab, url) {
 ipcMain.on('topbar:ready', () => refreshUi());
 ipcMain.on('topbar:switch', (_e, id) => switchServer(id));
 ipcMain.on('topbar:settings', openSettings);
+ipcMain.on('topbar:close', (event, id) => {
+  if (mainWindow && event.sender === mainWindow.webContents) servers?.closeTab(String(id));
+});
+
+// ---- Address bar (Ctrl+L) -------------------------------------------------------------
+// What was typed -> a URL: "/odoo/sales" is a path on the current server, things
+// that look like an address open as one, anything else is a web search.
+function addressToUrl(text) {
+  const s = String(text || '').trim();
+  if (!s) return null;
+  if (s.startsWith('/')) {
+    const tab = servers?.activeServer();
+    return tab ? new URL(s, tab.profile.serverUrl).toString() : null;
+  }
+  if (/^https?:\/\//i.test(s)) { try { return new URL(s).toString(); } catch { return null; } }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(s) && !/^[^\s/:]+:\d+(\/|$)/.test(s)) return null; // other schemes (file:, javascript:...) are not opened
+  if (!/\s/.test(s)) {
+    const host = s.split(/[/?#]/)[0];
+    const local = /^(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:]+\])(:\d+)?$/i.test(host);
+    if (local || /^[^.]+(\.[^.]+)+$/.test(host.replace(/:\d+$/, ''))) {
+      try { return new URL(`${local ? 'http' : 'https'}://${s}`).toString(); } catch { /* search */ }
+    }
+  }
+  return `https://www.google.com/search?q=${encodeURIComponent(s)}`;
+}
+
+ipcMain.on('address:go', (event, text, where) => {
+  if (!servers || !servers.isAddressBar(event.sender)) return;
+  const url = addressToUrl(text);
+  servers.hideAddressBar(false);
+  if (!url) { servers.active()?.view.webContents.focus(); return; }
+  const tab = servers.active();
+  if (where === 'current' && tab) tab.view.webContents.loadURL(url);
+  else servers.openWeb(url);
+  servers.active()?.view.webContents.focus();
+});
+ipcMain.on('address:hide', (event) => {
+  if (servers && servers.isAddressBar(event.sender)) servers.hideAddressBar();
+});
 ipcMain.on('topbar:window', (event, action) => {
   if (!mainWindow || event.sender !== mainWindow.webContents) return;
   if (action === 'minimize') mainWindow.minimize();
@@ -675,7 +719,7 @@ app.on('second-instance', (_e, argv) => {
   const link = findDeepLink(argv);
   if (link && servers) {
     const url = deepLinkToUrl(link);
-    if (url) servers.active().view.webContents.loadURL(url);
+    if (url) servers.activate(servers.activeServer().id, url);
   }
   showWindow();
 });

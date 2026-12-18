@@ -74,6 +74,25 @@ Choose where the tab bar goes in **Settings → General → Server tab bar**:
 A server only starts loading the first time you open it; after that it stays loaded, so switching
 is instant. Removing a server in Settings also deletes its cached views and saved passwords.
 
+### Address bar and extra tabs
+
+Press `Ctrl+L` (or `Ctrl+T`) to open the address bar, like in a web browser. It shows the address
+of the current page. Type:
+
+- an address (`erp.example.com/odoo/sales`, `https://…`, `localhost:8069`),
+- a path on the current server (`/odoo/action-123`), or
+- anything else to search the web.
+
+`Enter` opens it in a **new tab**; `Alt+Enter` opens it in the current tab; `Esc` closes the bar.
+
+Links also open in a new tab when you **middle-click** or `Ctrl+click` them, or when Odoo opens a
+link in a new tab. Pages of one of your servers stay signed in to that server. Links to other sites
+from Odoo still open in your normal web browser; pop-up windows (such as some previews) still open
+as windows.
+
+These extra tabs appear after your servers in the tab bar. Close one with its **×**, by
+middle-clicking it, or with `Ctrl+W`. They are not kept when you quit Hajjaj.
+
 ## 4. The tray icon and notifications
 
 Hajjaj keeps running in the system tray when you close the window (you can turn this off in
@@ -186,7 +205,8 @@ can use it.
 | Shortcut | Action |
 |---|---|
 | `Ctrl+Alt+H` | Show/hide Hajjaj from anywhere (changeable in Settings) |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous server |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
+| `Ctrl+L` / `Ctrl+T` | Address bar (`Enter`: new tab, `Alt+Enter`: this tab) |
 | `Ctrl+1` … `Ctrl+9` | Switch to server 1…9 |
 | `Ctrl+.` | Turn Odoo debug mode on/off for the current page |
 | `Ctrl+,` | Settings |
@@ -196,7 +216,7 @@ can use it.
 | `Alt+Home` | Go to the server's home page |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom in / out / reset |
 | `F11` | Full screen |
-| `Ctrl+W` | Hide to tray |
+| `Ctrl+W` | Close the current extra tab; on a server tab, hide to tray |
 | `Ctrl+Q` | Quit |
 | `Ctrl+Shift+I` | Developer tools |
 | `Alt` | Show the menu bar |

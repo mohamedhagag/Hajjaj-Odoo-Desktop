@@ -29,10 +29,17 @@
   const target = q.get('url');
   document.getElementById('err').textContent = q.get('error') || '';
   const retry = () => { if (/^https?:\/\//.test(target)) location.href = target; };
+  // Web tabs: a plain "can't open" page, no automatic retry.
+  const web = q.get('web') === '1';
+  if (web) {
+    document.title = "Can't open this page";
+    document.querySelector('h1').textContent = "Can't open this page";
+    document.querySelector('main p').textContent = target || '';
+  }
   document.getElementById('retry').addEventListener('click', retry);
   window.addEventListener('online', retry);
   let left = 15;
-  setInterval(() => {
+  if (!web) setInterval(() => {
     left -= 1;
     document.getElementById('countdown').textContent = `Retrying in ${left}s`;
     if (left <= 0) retry();

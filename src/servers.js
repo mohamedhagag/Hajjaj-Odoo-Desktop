@@ -10,6 +10,12 @@ const cache = require('./cache');
 
 const ASSETS = path.join(__dirname, '..', 'build');
 const PRELOAD = path.join(__dirname, 'preload.js');
+const ADDRESS_PRELOAD = path.join(__dirname, 'addressbar-preload.js');
+// Web tabs (opened from the address bar) for sites that are not one of the
+// Odoo servers share this browsing profile.
+const WEB_PARTITION = 'persist:hajjaj-web';
+const ADDRESS_HEIGHT = 64;
+let webSeq = 0;
 
 // Size of the tab bar: height when on top, width when on the left/right.
 const BAR_TOP = 38;
@@ -127,6 +133,8 @@ class ServerManager {
         if (!img.isEmpty()) this.logos.set(p.id, img.toDataURL());
       } catch { /* no cached logo yet */ }
     }
+    this.lastServerId = null;
+    this.address = null; // address bar overlay view, made on first use
     win.on('resize', () => this.layout());
   }
 
@@ -171,7 +179,22 @@ class ServerManager {
   }
 
   // Frameless windows always need the bar: it is the drag area and holds the window buttons.
-  topbarVisible() { return this.profiles().length > 1 || !!config.get('frameless'); }
+  topbarVisible() {
+    return this.profiles().length > 1 || !!config.get('frameless') || this.webTabs().length > 0;
+  }
+
+  webTabs() { return [...this.tabs.values()].filter((t) => t.web); }
+
+  // Tab order in the bar: servers first, then web tabs in the order opened.
+  order() { return [...this.profiles().map((p) => p.id), ...this.webTabs().map((t) => t.id)]; }
+
+  barOffset() {
+    if (!this.topbarVisible()) return { x: 0, y: 0, w: 0 };
+    const pos = this.barPosition();
+    if (pos === 'left') return { x: BAR_SIDE, y: 0, w: BAR_SIDE };
+    if (pos === 'right') return { x: 0, y: 0, w: BAR_SIDE };
+    return { x: 0, y: BAR_TOP, w: 0 };
+  }
 
   layout() {
     if (this.win.isDestroyed()) return;
@@ -186,59 +209,133 @@ class ServerManager {
     b.width = Math.max(0, b.width);
     b.height = Math.max(0, b.height);
     for (const tab of this.tabs.values()) tab.view.setBounds(b);
+    if (this.address) this.address.setBounds(this.addressBounds());
   }
 
   createTab(profile) {
     const partition = partitionFor(profile.id);
     setupSession(partition, originOf(profile.serverUrl));
+    const tab = { id: profile.id, profile, view: null, unread: 0, title: profile.name, loaded: false };
+    return this.makeView(tab, partition, true);
+  }
+
+  // A browser-style tab for any address. Addresses of one of the Odoo servers
+  // use that server's session (so you are signed in); others share WEB_PARTITION.
+  // background: open without switching to it (middle-click / Ctrl+click).
+  openWeb(url, { background = false } = {}) {
+    const owner = this.profiles().find((p) => originOf(p.serverUrl) === originOf(url)) || null;
+    let partition = WEB_PARTITION;
+    if (owner) {
+      partition = partitionFor(owner.id);
+      setupSession(partition, originOf(owner.serverUrl));
+    } else {
+      setupSession(WEB_PARTITION, null);
+    }
+    let host = url;
+    try { host = new URL(url).hostname || url; } catch { /* keep url */ }
+    const tab = {
+      id: `web${++webSeq}`, web: true, profile: owner, view: null,
+      unread: 0, title: host, url, favicon: null, loaded: true,
+    };
+    this.makeView(tab, partition, !!owner);
+    tab.view.webContents.loadURL(url);
+    if (background) this.hooks.onChange(); else this.activate(tab.id);
+    return tab;
+  }
+
+  closeTab(id) {
+    const tab = this.tabs.get(id);
+    if (!tab || !tab.web) return false;
+    const ids = this.order();
+    const i = ids.indexOf(id);
+    this.win.contentView.removeChildView(tab.view);
+    if (!tab.view.webContents.isDestroyed()) tab.view.webContents.close();
+    this.tabs.delete(id);
+    if (this.activeId === id) {
+      // Like a browser: go to the tab on the right, else the one on the left.
+      const next = ids[i + 1] || ids[i - 1] || this.lastServerId || this.profiles()[0]?.id;
+      this.activeId = null;
+      if (next) this.activate(next);
+    }
+    this.layout();
+    this.hooks.onChange();
+    return true;
+  }
+
+  makeView(tab, partition, withPreload) {
     const view = new WebContentsView({
       webPreferences: {
         partition,
-        preload: PRELOAD,
+        preload: withPreload ? PRELOAD : undefined,
         contextIsolation: true,
         sandbox: true,
         nodeIntegration: false,
         spellcheck: true,
       },
     });
-    view.setBackgroundColor('#f9efe5');
-    const tab = { id: profile.id, profile, view, unread: 0, title: profile.name, loaded: false };
+    view.setBackgroundColor(tab.web ? '#ffffff' : '#f9efe5');
+    tab.view = view;
     const wc = view.webContents;
     wc.setZoomFactor(config.get('zoomFactor') || 1);
 
-    // Unread counter: Odoo prefixes the title with "(N)".
     wc.on('page-title-updated', (e, title) => {
       e.preventDefault();
-      const m = /^\((\d+)\)/.exec(title);
-      tab.unread = m ? parseInt(m[1], 10) : 0;
-      tab.title = title.replace(/^\(\d+\)\s*/, '') || profile.name;
+      if (tab.web) {
+        tab.title = title || tab.title;
+      } else {
+        // Unread counter: Odoo prefixes the title with "(N)".
+        const m = /^\((\d+)\)/.exec(title);
+        tab.unread = m ? parseInt(m[1], 10) : 0;
+        tab.title = title.replace(/^\(\d+\)\s*/, '') || tab.profile.name;
+      }
       this.hooks.onChange();
     });
 
-    wc.setWindowOpenHandler(({ url }) => {
-      if (url === 'about:blank' || originOf(url) === originOf(tab.profile.serverUrl)) {
+    wc.setWindowOpenHandler(({ url, disposition }) => {
+      const home = tab.profile ? originOf(tab.profile.serverUrl) : null;
+      const sameServer = !!home && originOf(url) === home;
+      // Links meant for a tab (middle-click, Ctrl+click, target=_blank) become tabs
+      // in the bar: pages of this server stay signed in, and while browsing any
+      // site does. Real pop-ups (window.open with a size, about:blank) stay windows.
+      const wantsTab = disposition === 'foreground-tab' || disposition === 'background-tab';
+      if (wantsTab && /^https?:/.test(url) && (sameServer || tab.web)) {
+        setImmediate(() => this.openWeb(url, { background: disposition === 'background-tab' }));
+        return { action: 'deny' };
+      }
+      if (url === 'about:blank' || (!tab.web && sameServer)) {
         return {
           action: 'allow',
           overrideBrowserWindowOptions: {
             autoHideMenuBar: true,
             icon: path.join(ASSETS, 'icon.png'),
-            webPreferences: { partition, preload: PRELOAD, contextIsolation: true, sandbox: true },
+            webPreferences: { partition, preload: withPreload ? PRELOAD : undefined, contextIsolation: true, sandbox: true },
           },
         };
       }
-      if (/^(https?|mailto|tel):/.test(url)) shell.openExternal(url);
+      // Other sites from Odoo open in the system browser, as before.
+      if (tab.web && /^https?:/.test(url)) setImmediate(() => this.openWeb(url));
+      else if (/^(https?|mailto|tel):/.test(url)) shell.openExternal(url);
       return { action: 'deny' };
     });
 
     wc.on('did-fail-load', (_e, code, desc, url, isMainFrame) => {
       if (!isMainFrame || code === -3 /* aborted */ || url.startsWith('file:')) return;
-      wc.loadFile(path.join(__dirname, 'offline.html'), { query: { url, error: `${desc} (${code})` } });
+      const query = { url, error: `${desc} (${code})` };
+      if (tab.web) query.web = '1';
+      wc.loadFile(path.join(__dirname, 'offline.html'), { query });
     });
 
-    wc.on('did-navigate', (_e, url) => this.hooks.onNavigate && this.hooks.onNavigate(tab, url));
-    wc.on('did-finish-load', () => {
-      if (originOf(wc.getURL()) === originOf(tab.profile.serverUrl)) this.fetchLogo(tab);
+    wc.on('did-navigate', (_e, url) => {
+      if (tab.web) { tab.url = url; this.hooks.onChange(); }
+      else if (this.hooks.onNavigate) this.hooks.onNavigate(tab, url);
     });
+    wc.on('did-navigate-in-page', (_e, url, isMainFrame) => { if (tab.web && isMainFrame) tab.url = url; });
+    wc.on('did-finish-load', () => {
+      if (!tab.web && originOf(wc.getURL()) === originOf(tab.profile.serverUrl)) this.fetchLogo(tab);
+    });
+    if (tab.web) {
+      wc.on('page-favicon-updated', (_e, favicons) => this.fetchFavicon(tab, favicons[0]));
+    }
 
     // Tab switching keys are handled before the page sees them.
     wc.on('before-input-event', (e, input) => {
@@ -249,9 +346,71 @@ class ServerManager {
 
     view.setVisible(false);
     this.win.contentView.addChildView(view);
-    this.tabs.set(profile.id, tab);
+    this.tabs.set(tab.id, tab);
     this.layout();
     return tab;
+  }
+
+  async fetchFavicon(tab, url) {
+    if (!url || !/^(https?|data):/.test(url)) return;
+    try {
+      let img;
+      if (url.startsWith('data:')) img = nativeImage.createFromDataURL(url);
+      else {
+        const res = await tab.view.webContents.session.fetch(url);
+        if (!res.ok) return;
+        img = nativeImage.createFromBuffer(Buffer.from(await res.arrayBuffer()));
+      }
+      if (img.isEmpty()) return; // e.g. .ico, which only Windows can decode: keep the letter
+      tab.favicon = img.resize({ width: 32, height: 32, quality: 'best' }).toDataURL();
+      this.hooks.onChange();
+    } catch { /* keep the letter icon */ }
+  }
+
+  // ---- Address bar (Ctrl+L) ----------------------------------------------------
+  addressBounds() {
+    const [width] = this.win.getContentSize();
+    const off = this.barOffset();
+    const avail = width - off.w;
+    const w = Math.max(200, Math.min(720, avail - 32));
+    return { x: off.x + Math.round((avail - w) / 2), y: off.y + 6, width: w, height: ADDRESS_HEIGHT };
+  }
+
+  showAddressBar() {
+    if (this.win.isDestroyed()) return;
+    if (!this.address) {
+      this.address = new WebContentsView({
+        webPreferences: { preload: ADDRESS_PRELOAD, contextIsolation: true, sandbox: true, nodeIntegration: false },
+      });
+      this.address.setBackgroundColor('#00000000');
+      const wc = this.address.webContents;
+      wc.loadFile(path.join(__dirname, 'addressbar.html'));
+      wc.on('blur', () => this.hideAddressBar(false));
+    }
+    const tab = this.active();
+    const url = tab ? (tab.web ? tab.url : tab.view.webContents.getURL()) : '';
+    this.address.setBounds(this.addressBounds());
+    this.win.contentView.addChildView(this.address); // (re)adding puts it on top
+    this.address.setVisible(true);
+    const wc = this.address.webContents;
+    const send = () => { wc.focus(); wc.send('address:show', { url: /^https?:/.test(url) ? url : '' }); };
+    if (wc.isLoading()) wc.once('did-finish-load', send); else send();
+  }
+
+  hideAddressBar(refocus = true) {
+    if (!this.address || !this.address.getVisible()) return;
+    this.address.setVisible(false);
+    if (refocus) this.active()?.view.webContents.focus();
+  }
+
+  isAddressBar(wc) { return !!this.address && this.address.webContents === wc; }
+
+  // The server the user is working with: the active tab's, else the last one used.
+  activeServer() {
+    const t = this.active();
+    if (t && !t.web) return t;
+    if (t && t.profile) return this.tabs.get(t.profile.id) || this.ensureTab(t.profile.id);
+    return this.tabs.get(this.lastServerId) || null;
   }
 
   ensureTab(id) {
@@ -266,11 +425,15 @@ class ServerManager {
   }
 
   activate(id, url) {
-    const tab = this.ensureTab(id);
+    const existing = this.tabs.get(id);
+    const tab = existing && existing.web ? existing : this.ensureTab(id);
     if (!tab) return null;
     for (const t of this.tabs.values()) t.view.setVisible(t.id === id);
     this.activeId = id;
-    if (config.get('activeProfile') !== id) config.set({ activeProfile: id });
+    if (!tab.web) {
+      this.lastServerId = id;
+      if (config.get('activeProfile') !== id) config.set({ activeProfile: id });
+    }
     if (url) tab.view.webContents.loadURL(url);
     tab.view.webContents.focus();
     this.hooks.onChange();
@@ -279,9 +442,9 @@ class ServerManager {
 
   active() { return this.tabs.get(this.activeId) || null; }
 
-  // Next (+1) / previous (-1) server, wrapping around.
+  // Next (+1) / previous (-1) tab, wrapping around.
   cycle(dir) {
-    const ids = this.profiles().map((p) => p.id);
+    const ids = this.order();
     if (ids.length < 2) return;
     const i = ids.indexOf(this.activeId);
     this.activate(ids[(i + dir + ids.length) % ids.length]);
@@ -292,6 +455,9 @@ class ServerManager {
     const mod = process.platform === 'darwin' ? input.meta : input.control;
     if (!mod || input.alt) return false;
     if (input.key === 'Tab') { this.cycle(input.shift ? -1 : 1); return true; }
+    if (!input.shift && (input.code === 'KeyL' || input.code === 'KeyT')) { this.showAddressBar(); return true; }
+    // Ctrl+W closes a web tab; on a server tab it falls through to "Hide to tray".
+    if (!input.shift && input.code === 'KeyW' && this.active()?.web) { this.closeTab(this.activeId); return true; }
     if (!input.shift && /^Digit[1-9]$/.test(input.code)) {
       const p = this.profiles()[parseInt(input.code.slice(5), 10) - 1];
       if (p) this.activate(p.id);
@@ -300,10 +466,11 @@ class ServerManager {
     return false;
   }
 
+  // The server tab a page belongs to. Web tabs and child windows (reports,
+  // previews) belong to the server whose session they use.
   tabForWebContents(wc) {
-    for (const tab of this.tabs.values()) if (tab.view.webContents === wc) return tab;
-    // Child windows (reports, previews) belong to the server whose session they use.
-    for (const tab of this.tabs.values()) if (wc.session === tab.view.webContents.session) return tab;
+    for (const tab of this.tabs.values()) if (!tab.web && tab.view.webContents === wc) return tab;
+    for (const tab of this.tabs.values()) if (!tab.web && wc.session === tab.view.webContents.session) return tab;
     return null;
   }
 
@@ -312,6 +479,11 @@ class ServerManager {
     const profiles = this.profiles();
     const ids = new Set(profiles.map((p) => p.id));
     for (const [id, tab] of this.tabs) {
+      if (tab.web) {
+        // A web tab keeps its session; it just stops counting as that server's.
+        if (tab.profile) tab.profile = profiles.find((p) => p.id === tab.profile.id) || null;
+        continue;
+      }
       if (!ids.has(id)) {
         this.logos.delete(id);
         fs.rm(logoFile(id), { force: true }, () => {});
@@ -331,9 +503,9 @@ class ServerManager {
         if (tab.loaded) tab.view.webContents.loadURL(this.startUrl(next));
       }
     }
-    if (!ids.has(this.activeId)) this.activeId = null;
+    if (!ids.has(this.activeId) && !this.tabs.get(this.activeId)?.web) this.activeId = null;
     const want = ids.has(config.get('activeProfile')) ? config.get('activeProfile') : profiles[0]?.id;
-    if (want && want !== this.activeId) this.activate(want);
+    if (want && want !== this.activeId && !this.active()?.web) this.activate(want);
     this.layout();
     this.hooks.onChange();
   }
@@ -345,13 +517,18 @@ class ServerManager {
   }
 
   state() {
-    return this.profiles().map((p) => {
+    const servers = this.profiles().map((p) => {
       const t = this.tabs.get(p.id);
       return {
         id: p.id, name: p.name, color: p.color, logo: this.logos.get(p.id) || null,
         unread: t ? t.unread : 0, active: p.id === this.activeId, loaded: !!t,
       };
     });
+    const web = this.webTabs().map((t) => ({
+      id: t.id, web: true, name: t.title, url: t.url, color: t.profile?.color || '#64748b',
+      logo: t.favicon || (t.profile ? this.logos.get(t.profile.id) : null) || null, unread: 0, active: t.id === this.activeId, loaded: true,
+    }));
+    return [...servers, ...web];
   }
 
   barState() {
@@ -373,6 +550,8 @@ class ServerManager {
       if (!tab.view.webContents.isDestroyed()) tab.view.webContents.close();
     }
     this.tabs.clear();
+    if (this.address && !this.address.webContents.isDestroyed()) this.address.webContents.close();
+    this.address = null;
   }
 
   allSessions() {

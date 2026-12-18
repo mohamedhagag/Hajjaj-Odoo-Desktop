@@ -13,7 +13,7 @@ counts, saved logins, and direct access to point-of-sale hardware.
 
 | | |
 |---|---|
-| **Multiple servers** | One tab per Odoo server or database, each with its own login and its company logo as the tab icon. Tab bar on the top, left or right (icons only). Switch with the tab bar, the tray, `Ctrl+Tab` or `Ctrl+1…9`. |
+| **Multiple servers** | One tab per Odoo server or database, each with its own login and its company logo as the tab icon. Tab bar on the top, left or right (icons only). Switch with the tab bar, the tray, `Ctrl+Tab` or `Ctrl+1…9`. `Ctrl+L` opens an address bar; addresses and middle-clicked links open as extra tabs. |
 | **Aggressive caching** | Hashed JS/CSS bundles cached for a year; static files, fonts and record images cached on disk; business data never cached. |
 | **View definition cache** | Form/list/kanban definitions (`get_views`) served instantly from disk and refreshed in the background; reset automatically on module upgrades and view edits (including Studio). |
 | **Tray and notifications** | Runs in the tray, red dot and taskbar badge for unread messages, native notifications that bring the window back. |

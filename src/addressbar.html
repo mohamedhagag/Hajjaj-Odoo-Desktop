@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  body { font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; padding: 4px 8px 10px; }
+  .box { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #5a6b84; border-radius: 10px;
+         box-shadow: 0 4px 16px rgba(20, 28, 40, .35); padding: 0 10px; height: 44px; }
+  svg { width: 16px; height: 16px; flex: none; stroke: #6b7380; fill: none; stroke-width: 2; }
+  input { flex: 1; border: 0; outline: 0; font: inherit; font-size: 15px; color: #1d2430; background: transparent; min-width: 0; }
+  .keys { color: #8a919c; font-size: 11px; white-space: nowrap; }
+  kbd { font: inherit; border: 1px solid #d3d8df; border-radius: 4px; padding: 0 4px; background: #f5f7fa; }
+</style>
+</head>
+<body>
+<div class="box">
+  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+  <input id="q" spellcheck="false" autocomplete="off" placeholder="Search or enter an address, or a path like /odoo/sales">
+  <span class="keys"><kbd>Enter</kbd> new tab · <kbd>Alt+Enter</kbd> this tab</span>
+</div>
+<script>
+  const q = document.getElementById('q');
+  window.address.onShow(({ url }) => {
+    q.value = url || '';
+    q.focus();
+    q.select();
+  });
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); window.address.hide(); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (q.value.trim()) window.address.go(q.value, e.altKey ? 'current' : 'new');
+      else window.address.hide();
+    }
+  });
+</script>
+</body>
+</html>

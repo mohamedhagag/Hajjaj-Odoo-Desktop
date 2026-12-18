@@ -14,6 +14,15 @@
   .tab:not(.loaded) .icon { opacity: .55; }
   .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
   .badge { background: #dc2626; color: #fff; border-radius: 9px; font-size: 11px; padding: 0 6px; line-height: 17px; font-weight: 600; }
+  /* web tabs (address bar, middle-click) */
+  .sep { flex: none; background: #4a5870; }
+  body.top .sep { width: 1px; height: 20px; margin: 0 4px; }
+  body.left .sep, body.right .sep { height: 1px; width: 24px; margin: 2px 0; }
+  .tab.web .x { border: 0; background: transparent; color: inherit; opacity: .6; cursor: pointer; width: 18px; height: 18px;
+                padding: 0; border-radius: 4px; font-size: 14px; line-height: 18px; flex: none; }
+  .tab.web .x:hover { opacity: 1; background: rgba(255,255,255,.15); }
+  body.top .tab.web .name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  body.left .tab.web .x, body.right .tab.web .x { display: none; }
   img.logo { width: 22px; height: 22px; cursor: pointer; border-radius: 5px; padding: 3px; flex: none; }
   img.logo:hover { background: #3d4a5d; }
 
@@ -94,6 +103,19 @@
   const RESTORE_ICON = '<svg viewBox="0 0 12 12"><rect x="1.5" y="3.5" width="7" height="7"/><path d="M3.5 3.5v-2h7v7h-2"/></svg>';
   let lastMax = null;
 
+  function webIcon(s, side) {
+    if (s.logo) return icon(s, side);
+    // No favicon (yet): first letter of the site on grey, in every bar position.
+    const el = document.createElement('div');
+    el.className = 'icon letter';
+    el.style.background = s.color || '#64748b';
+    let host = s.url || s.name || '?';
+    try { host = new URL(s.url).hostname.replace(/^www\./, ''); } catch { /* keep */ }
+    el.textContent = host.charAt(0).toUpperCase();
+    if (!side) Object.assign(el.style, { width: '18px', height: '18px', borderRadius: '4px', color: '#fff', fontSize: '11px', fontWeight: '700', display: 'grid', placeItems: 'center' });
+    return el;
+  }
+
   function render({ position, servers, frameless, maximized }) {
     document.body.className = position + (frameless ? ' frameless' : '');
     if (frameless && maximized !== lastMax) {
@@ -104,12 +126,21 @@
     }
     const side = position !== 'top';
     tabs.textContent = '';
+    let serverCount = 0;
     servers.forEach((s, i) => {
+      if (s.web && i === serverCount && i > 0) {
+        const sep = document.createElement('div');
+        sep.className = 'sep';
+        tabs.append(sep);
+      }
+      if (!s.web) serverCount += 1;
       const el = document.createElement('div');
-      el.className = 'tab' + (s.active ? ' active' : '') + (s.loaded ? ' loaded' : '');
+      el.className = 'tab' + (s.active ? ' active' : '') + (s.loaded ? ' loaded' : '') + (s.web ? ' web' : '');
       el.style.setProperty('--c', s.color || '#1f3f8f');
-      el.title = `${s.name}${s.unread ? ` — ${s.unread} unread` : ''}${i < 9 ? `  (Ctrl+${i + 1})` : ''}`;
-      el.append(icon(s, side));
+      el.title = s.web
+        ? `${s.name}\n${s.url || ''}\nMiddle-click or Ctrl+W to close`
+        : `${s.name}${s.unread ? ` — ${s.unread} unread` : ''}${i < 9 ? `  (Ctrl+${i + 1})` : ''}`;
+      el.append(s.web ? webIcon(s, side) : icon(s, side));
       if (!side) {
         const name = document.createElement('span');
         name.className = 'name';
@@ -122,7 +153,18 @@
         b.textContent = s.unread > 99 ? '99+' : s.unread;
         el.append(b);
       }
+      if (s.web && !side) {
+        const x = document.createElement('button');
+        x.className = 'x';
+        x.textContent = '×';
+        x.title = 'Close tab (Ctrl+W)';
+        x.addEventListener('click', (e) => { e.stopPropagation(); window.topbar.closeTab(s.id); });
+        el.append(x);
+      }
       el.addEventListener('click', () => window.topbar.switchTo(s.id));
+      // Middle-click closes a web tab, like in a browser.
+      el.addEventListener('auxclick', (e) => { if (e.button === 1 && s.web) { e.preventDefault(); window.topbar.closeTab(s.id); } });
+      el.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); }); // no autoscroll
       tabs.append(el);
     });
   }
