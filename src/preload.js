@@ -81,6 +81,15 @@ contextBridge.executeInMainWorld({
       window.Notification = HajjajNotification;
     }
 
+    // ---- No Web Push -------------------------------------------------------------
+    // Electron has no push service, so pushManager.subscribe() always fails and
+    // Odoo shows "Failed to enable push notifications". Without a pushManager
+    // Odoo skips push and sends notifications from the page (above) instead.
+    const SWR = window.ServiceWorkerRegistration;
+    if (SWR && 'pushManager' in SWR.prototype) {
+      Object.defineProperty(SWR.prototype, 'pushManager', { get: () => undefined, configurable: true });
+    }
+
     // ---- View definition cache -------------------------------------------------
     const bridge = window.hajjaj && window.hajjaj.viewCache;
     if (!bridge || window.__hajjajViewCache) return;
