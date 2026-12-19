@@ -68,13 +68,15 @@ function setupSession(partition, origin) {
     entry = { ses, origin: null, removeHook: null };
     sessions.set(partition, entry);
 
-    const sameOrigin = (url) => originOf(url) === entry.origin;
+    // Electron hands origins over as URLs with a trailing slash ("https://host/"),
+    // so always normalise before comparing with entry.origin ("https://host").
+    const sameOrigin = (url) => !!entry.origin && originOf(url) === entry.origin;
     ses.setPermissionRequestHandler((wc, permission, cb, details) => {
       cb(sameOrigin(details.requestingUrl || wc.getURL()) && ALLOWED_PERMISSIONS.has(permission));
     });
     ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) =>
-      requestingOrigin === entry.origin && (ALLOWED_PERMISSIONS.has(permission) || DEVICE_PERMISSIONS.has(permission)));
-    ses.setDevicePermissionHandler((details) => details.origin === entry.origin);
+      sameOrigin(requestingOrigin) && (ALLOWED_PERMISSIONS.has(permission) || DEVICE_PERMISSIONS.has(permission)));
+    ses.setDevicePermissionHandler((details) => sameOrigin(details.origin));
 
     // Web Serial / WebHID / WebUSB device pickers.
     ses.on('select-serial-port', async (e, ports, wc, cb) => {
