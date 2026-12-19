@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Interactive build for Hajjaj.
 #  1. pick a preset from presets/ (or make a new one, or build generic)
-#  2. optionally set a new version
+#  2. set the version automatically (patch bump when the code changed since
+#     the last release; VERSION=x.y.z ./build.sh to choose it yourself)
 #  3. pick the platforms
 # The chosen preset is copied to preset.json only for the build and removed
 # afterwards. Preset builds get the preset name in their file names, so they
@@ -120,13 +121,37 @@ if [[ -n $PRESET_FILE ]]; then
 fi
 
 # ---- Version -----------------------------------------------------------------
+# Automatic: if the app changed since the last release (the commit that set the
+# current version), bump the patch number; otherwise rebuild the current
+# version. Version files, docs and this script do not count. VERSION=x.y.z overrides.
 echo
+not_app=(':!package.json' ':!package-lock.json' ':!build.sh' ':!docs' ':!*.md' ':!presets')
 current=$(node -p 'require("./package.json").version')
-ask "Version" "$current"
-if [[ $REPLY != "$current" ]]; then
-  [[ $REPLY =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$ ]] || die "Not a version number: $REPLY"
-  npm version "$REPLY" --no-git-tag-version >/dev/null
-  info "Version set to $REPLY (package.json changed: commit it when you are happy)."
+next=$current
+reason="no changes since v$current"
+if [[ -n ${VERSION-} ]]; then
+  next=${VERSION#v}
+  reason="set by VERSION"
+elif git rev-parse --git-dir >/dev/null 2>&1; then
+  base=$(git log -1 --format=%H --grep="^Release v${current//./\\.}\$" 2>/dev/null || true)
+  [[ -n $base ]] || base=$(git log -1 --format=%H -G'"version"' -- package.json 2>/dev/null || true)
+  if [[ -z $base ]]; then
+    changed=1
+  else
+    changed=$(git rev-list --count "$base..HEAD" -- . "${not_app[@]}")
+    git diff --quiet HEAD -- . "${not_app[@]}" || changed=$((changed + 1))
+  fi
+  if (( changed > 0 )); then
+    next=$(node -p 'const [a, b, c] = process.argv[1].split(/[-+]/)[0].split(".").map(Number); `${a}.${b}.${c + 1}`' "$current")
+    reason="changes since v$current"
+  fi
+fi
+if [[ $next != "$current" ]]; then
+  [[ $next =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$ ]] || die "Not a version number: $next"
+  npm version "$next" --no-git-tag-version >/dev/null
+  info "Version $current -> $next ($reason)."
+else
+  info "Version $current ($reason)."
 fi
 version=$(node -p 'require("./package.json").version')
 
