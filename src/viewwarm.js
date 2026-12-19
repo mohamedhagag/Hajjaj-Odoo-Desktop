@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const { app, BrowserWindow } = require('electron');
 const config = require('./config');
+const { fontPrefs } = require('./fonts');
 
 const PRELOAD = path.join(__dirname, 'preload.js');
 const EVERY = 24 * 3600 * 1000;
@@ -83,6 +84,7 @@ async function warm(tab, info) {
       width: 1366,
       height: 860,
       webPreferences: {
+        ...fontPrefs(),
         session: ses,
         preload: PRELOAD,
         contextIsolation: true,

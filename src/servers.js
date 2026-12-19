@@ -7,6 +7,7 @@ const fs = require('fs');
 const { WebContentsView, BrowserWindow, session, shell, Notification, app, dialog, nativeImage } = require('electron');
 const config = require('./config');
 const cache = require('./cache');
+const { fontPrefs } = require('./fonts');
 
 const ASSETS = path.join(__dirname, '..', 'build');
 const PRELOAD = path.join(__dirname, 'preload.js');
@@ -267,6 +268,7 @@ class ServerManager {
   makeView(tab, partition, withPreload) {
     const view = new WebContentsView({
       webPreferences: {
+        ...fontPrefs(),
         partition,
         preload: withPreload ? PRELOAD : undefined,
         contextIsolation: true,
@@ -310,7 +312,7 @@ class ServerManager {
           overrideBrowserWindowOptions: {
             autoHideMenuBar: true,
             icon: path.join(ASSETS, 'icon.png'),
-            webPreferences: { partition, preload: withPreload ? PRELOAD : undefined, contextIsolation: true, sandbox: true },
+            webPreferences: { ...fontPrefs(), partition, preload: withPreload ? PRELOAD : undefined, contextIsolation: true, sandbox: true },
           },
         };
       }
