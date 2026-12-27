@@ -4,7 +4,7 @@
 // time a server is opened and stay alive so switching is instant.
 const path = require('path');
 const fs = require('fs');
-const { WebContentsView, BrowserWindow, session, shell, Notification, app, dialog, nativeImage } = require('electron');
+const { WebContentsView, BrowserWindow, session, shell, Notification, app, dialog, nativeImage, Menu, clipboard } = require('electron');
 const config = require('./config');
 const cache = require('./cache');
 const { fontPrefs } = require('./fonts');
@@ -15,6 +15,8 @@ const ADDRESS_PRELOAD = path.join(__dirname, 'addressbar-preload.js');
 // Web tabs (opened from the address bar) for sites that are not one of the
 // Odoo servers share this browsing profile.
 const WEB_PARTITION = 'persist:hajjaj-web';
+const WEB_LINK = /^https?:/i;
+const SYSTEM_LINK = /^(mailto|tel):/i;
 const ADDRESS_HEIGHT = 64;
 let webSeq = 0;
 
@@ -33,6 +35,12 @@ function partitionFor(id) {
 
 function originOf(url) {
   try { return new URL(url).origin; } catch { return null; }
+}
+
+function openSystemLink(url) {
+  shell.openExternal(url).catch((error) => {
+    console.warn('Could not open external link:', error.message);
+  });
 }
 
 function cleanUserAgent(ua) {
@@ -265,6 +273,47 @@ class ServerManager {
     return true;
   }
 
+  setupPageActions(wc, window) {
+    wc.on('will-frame-navigate', (event) => {
+      if (!SYSTEM_LINK.test(event.url)) return;
+      event.preventDefault();
+      openSystemLink(event.url);
+    });
+
+    wc.on('context-menu', (_event, { linkURL, isEditable, editFlags }) => {
+      const items = [];
+      if (WEB_LINK.test(linkURL)) {
+        items.push({
+          label: 'Open Link in New Tab',
+          click: () => this.openWeb(linkURL),
+        });
+      } else if (SYSTEM_LINK.test(linkURL)) {
+        items.push({
+          label: /^mailto:/i.test(linkURL) ? 'Open in Email App' : 'Open in Phone App',
+          click: () => openSystemLink(linkURL),
+        });
+      }
+      if (linkURL) {
+        items.push({ label: 'Copy Link Address', click: () => clipboard.writeText(linkURL) });
+        items.push({ type: 'separator' });
+      }
+      if (isEditable) {
+        items.push({ label: 'Cut', enabled: editFlags.canCut, click: () => wc.cut() });
+      }
+      if (isEditable || editFlags.canCopy) {
+        items.push({ label: 'Copy', enabled: editFlags.canCopy, click: () => wc.copy() });
+      }
+      if (isEditable) {
+        items.push({ label: 'Paste', enabled: editFlags.canPaste, click: () => wc.paste() });
+        items.push({ label: 'Select All', enabled: editFlags.canSelectAll, click: () => wc.selectAll() });
+      }
+      if (isEditable || editFlags.canCopy) items.push({ type: 'separator' });
+      items.push({ label: 'Reload', click: () => wc.reload() });
+      // Anchor the native menu to the window so it also works in offset tab views.
+      Menu.buildFromTemplate(items).popup({ window });
+    });
+  }
+
   makeView(tab, partition, withPreload) {
     const view = new WebContentsView({
       webPreferences: {
@@ -281,6 +330,11 @@ class ServerManager {
     tab.view = view;
     const wc = view.webContents;
     wc.setZoomFactor(config.get('zoomFactor') || 1);
+    this.setupPageActions(wc, this.win);
+
+    wc.on('did-create-window', (window) => {
+      this.setupPageActions(window.webContents, window);
+    });
 
     wc.on('page-title-updated', (e, title) => {
       e.preventDefault();
@@ -318,7 +372,7 @@ class ServerManager {
       }
       // Other sites from Odoo open in the system browser, as before.
       if (tab.web && /^https?:/.test(url)) setImmediate(() => this.openWeb(url));
-      else if (/^(https?|mailto|tel):/.test(url)) shell.openExternal(url);
+      else if (WEB_LINK.test(url) || SYSTEM_LINK.test(url)) openSystemLink(url);
       return { action: 'deny' };
     });
 
