@@ -207,6 +207,7 @@ find dist -maxdepth 1 -type f \( -name '*.AppImage' -o -name '*.exe' -o -name '*
 
 # ---- Commit and push the version change ---------------------------------------
 # Only package.json / package-lock.json, and only when the version changed.
+# The new version is then tagged, which publishes it as a release.
 if git rev-parse --git-dir >/dev/null 2>&1 && ! git diff --quiet HEAD -- package.json package-lock.json; then
   echo
   info "Committing and pushing version $version…"
@@ -214,6 +215,16 @@ if git rev-parse --git-dir >/dev/null 2>&1 && ! git diff --quiet HEAD -- package
   branch=$(git rev-parse --abbrev-ref HEAD)
   if git push -q origin "$branch"; then
     info "Pushed v$version to origin/$branch."
+    # The tag starts the Release workflow, which publishes to installed apps.
+    # It builds what is committed, so hold it back if the app has other changes.
+    if [[ -n $(git status --porcelain -- . "${not_app[@]}") ]]; then
+      warn "Not releasing: there are uncommitted app changes. Commit and push them, then run:"
+      warn "  git tag v$version && git push origin v$version"
+    elif git tag "v$version" && git push -q origin "v$version"; then
+      info "Pushed tag v$version: GitHub is building the release."
+    else
+      warn "Could not push the tag v$version, so nothing was released."
+    fi
   else
     warn "Push failed. The commit is saved locally; run: git push origin $branch"
   fi

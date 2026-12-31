@@ -42,8 +42,9 @@ On Windows the icon and version details of `Hajjaj-Odoo-Desktop.exe` are set by 
 ## Releases and updates
 
 The [Release workflow](.github/workflows/release.yml) builds the Linux AppImage and the Windows
-installer and publishes them as a GitHub release. Run it from the Actions tab, or push a tag that
-matches the version in `package.json`:
+installer and publishes them as a GitHub release. `./build.sh` starts it by pushing the tag
+when it releases a new version. You can also run it from the Actions tab, or push a tag that matches
+the version in `package.json`:
 
 ```bash
 git tag v1.2.3 && git push origin v1.2.3
