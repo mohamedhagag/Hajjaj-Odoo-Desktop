@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
-<title>Hajjaj Settings</title>
+<title>Hajjaj-Odoo-Desktop Settings</title>
 <style>
   :root { --blue: #1f3f8f; --orange: #c4643f; --cream: #f9efe5; --ink: #2b2f3a; --muted: #6b6f7a; --line: #e6d8c8; }
   * { box-sizing: border-box; }
@@ -78,6 +78,7 @@
       <label class="check"><input id="closeToTray" type="checkbox"> Keep running in the tray when the window is closed</label>
       <label class="check"><input id="startMinimized" type="checkbox"> Start hidden in the tray</label>
       <label class="check"><input id="autostart" type="checkbox"> Start when I log in</label>
+      <label class="check"><input id="autoUpdate" type="checkbox"> Update automatically</label>
       <label class="field" for="tabPosition">Server tab bar</label>
       <select id="tabPosition">
         <option value="top">Top — logo and name</option>
@@ -228,7 +229,7 @@
     list.textContent = '';
     const names = Object.fromEntries(state.profiles.map((p) => [p.id, p.name]));
     const rows = info.servers.filter((s) => names[s.profileId] && (s.logins.length || s.never));
-    if (!rows.length) { list.innerHTML = '<div class="hint">No saved passwords yet. Hajjaj offers to save one after you sign in to Odoo.</div>'; return; }
+    if (!rows.length) { list.innerHTML = '<div class="hint">No saved passwords yet. Hajjaj-Odoo-Desktop offers to save one after you sign in to Odoo.</div>'; return; }
     for (const s of rows) {
       const h = document.createElement('div');
       h.style.cssText = 'font-weight:600;margin:10px 0 4px;color:var(--blue)';
@@ -360,11 +361,11 @@
     } else if (state.platform === 'darwin') {
       $('serialHint').textContent = '';
     }
-    $('version').textContent = `Hajjaj ${state.appVersion}`;
+    $('version').textContent = `Hajjaj-Odoo-Desktop ${state.appVersion}`;
     const profiles = state.profiles.length ? state.profiles : [{}];
     profiles.forEach((p, i) => $('serverList').append(serverCard(p, i)));
     renumber();
-    for (const k of ['closeToTray', 'startMinimized', 'autostart', 'aggressiveCache', 'viewCache', 'preloadViews', 'savePasswords', 'frameless']) $(k).checked = !!state[k];
+    for (const k of ['closeToTray', 'startMinimized', 'autostart', 'autoUpdate', 'aggressiveCache', 'viewCache', 'preloadViews', 'savePasswords', 'frameless']) $(k).checked = !!state[k];
     const syncPreload = () => { $('preloadViews').disabled = !$('viewCache').checked; };
     $('viewCache').addEventListener('change', syncPreload); syncPreload();
     $('globalHotkey').value = state.globalHotkey || '';
@@ -397,7 +398,7 @@
         database: fs.querySelector('.db').value,
         color: fs.dataset.color,
       })),
-      closeToTray: $('closeToTray').checked, startMinimized: $('startMinimized').checked, autostart: $('autostart').checked,
+      closeToTray: $('closeToTray').checked, startMinimized: $('startMinimized').checked, autostart: $('autostart').checked, autoUpdate: $('autoUpdate').checked,
       aggressiveCache: $('aggressiveCache').checked, viewCache: $('viewCache').checked, preloadViews: $('preloadViews').checked, savePasswords: $('savePasswords').checked,
       cacheSizeMB: $('cacheSizeMB').value, globalHotkey: $('globalHotkey').value, tabPosition: $('tabPosition').value, frameless: $('frameless').checked,
       hardware: {

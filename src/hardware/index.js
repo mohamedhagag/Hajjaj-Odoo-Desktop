@@ -32,7 +32,7 @@ const actions = {
   printReceipt: (imageBytes) => printer.printReceipt(hw().printer, imageBytes),
   printRaw: (bytes) => printer.sendRaw(hw().printer, bytes),
   openCashbox: () => {
-    if (!hw().drawer.enabled) throw new Error('Cash drawer is turned off in Hajjaj settings');
+    if (!hw().drawer.enabled) throw new Error('Cash drawer is turned off in Hajjaj-Odoo-Desktop settings');
     return printer.openCashbox(hw().printer, hw().drawer);
   },
   readScale: () => serial.readScale(hw().scale),

@@ -11,13 +11,17 @@ const viewcache = require('./viewcache');
 const viewwarm = require('./viewwarm');
 const hardware = require('./hardware');
 const passwords = require('./passwords');
+const updater = require('./updater');
 const linuxIntegration = require('./linux-integration');
 
-const APP_NAME = 'Hajjaj';
+const APP_NAME = 'Hajjaj-Odoo-Desktop';
+// Names the data folder and the keyring entry. It keeps the app's first name so
+// settings and saved passwords survive the rename.
+const DATA_NAME = 'Hajjaj';
 const PROTOCOL = 'hajjaj';
 const ASSETS = path.join(__dirname, '..', 'build');
 
-app.setName(APP_NAME);
+app.setName(DATA_NAME);
 // Windows needs this for notifications and to group the taskbar button.
 if (process.platform === 'win32') app.setAppUserModelId('com.hajjaj.desktop');
 config.load();
@@ -253,6 +257,9 @@ function updateTray() {
     { type: 'separator' },
     { label: 'Settings…', click: openSettings },
     { label: 'Clear cache', click: clearCacheInteractive },
+    updater.readyVersion()
+      ? { label: `Restart to update to ${updater.readyVersion()}`, click: updater.install }
+      : { label: 'Check for updates…', click: updater.checkNow },
     { type: 'separator' },
     { label: 'Quit', click: quit },
   ]));
@@ -283,6 +290,7 @@ function buildAppMenu() {
       submenu: [
         { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: openSettings },
         { label: 'Clear cache…', click: clearCacheInteractive },
+        { label: 'Check for updates…', click: updater.checkNow },
         { type: 'separator' },
         { label: 'Hide to tray', accelerator: 'CmdOrCtrl+W', click: () => BrowserWindow.getFocusedWindow()?.close() },
         { label: 'Quit', accelerator: 'CmdOrCtrl+Q', click: quit },
@@ -686,6 +694,7 @@ settingsHandler('settings:save', async (patch) => {
     closeToTray: !!patch.closeToTray,
     startMinimized: !!patch.startMinimized,
     autostart: !!patch.autostart,
+    autoUpdate: !!patch.autoUpdate,
     aggressiveCache: !!patch.aggressiveCache,
     viewCache: !!patch.viewCache,
     preloadViews: !!patch.preloadViews,
@@ -740,6 +749,7 @@ app.whenReady().then(() => {
   buildAppMenu();
   createTray();
   registerHotkey();
+  updater.start(updateTray);
   if (hasProfiles()) createMainWindow();
   else openSettings();
 });

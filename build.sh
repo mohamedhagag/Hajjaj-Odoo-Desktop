@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Interactive build for Hajjaj.
+# Interactive build for Hajjaj-Odoo-Desktop.
 #  1. pick a preset from presets/ (or make a new one, or build generic)
 #  2. set the version automatically (patch bump when the code changed since
 #     the last release; VERSION=x.y.z ./build.sh to choose it yourself)
@@ -196,7 +196,7 @@ if [[ -n $PRESET_FILE ]]; then
 fi
 
 echo
-info "Building Hajjaj $version${PRESET_FILE:+ with preset $(basename "$PRESET_FILE" .json)}…"
+info "Building Hajjaj-Odoo-Desktop $version${PRESET_FILE:+ with preset $(basename "$PRESET_FILE" .json)}…"
 start=$(date +%s)
 npx electron-builder "${targets[@]}" "${names[@]}"
 

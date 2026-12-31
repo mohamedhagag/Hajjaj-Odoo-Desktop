@@ -1,7 +1,7 @@
 'use strict';
 // Local HTTP service that answers the classic Odoo POS "IoT Box / PosBox"
 // hardware proxy calls (/hw_proxy/*), so the POS can use the printer, cash
-// drawer and scale configured in Hajjaj. In Odoo, set the POS IoT Box address
+// drawer and scale configured in Hajjaj-Odoo-Desktop. In Odoo, set the POS IoT Box address
 // to 127.0.0.1:<port>. Only listens on the loopback interface and only answers
 // browser requests from the configured Odoo servers.
 const http = require('http');

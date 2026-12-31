@@ -1,6 +1,6 @@
-# Hajjaj User Manual
+# Hajjaj-Odoo-Desktop User Manual
 
-Hajjaj is a desktop app for working in Odoo. It opens your Odoo servers in their own window,
+Hajjaj-Odoo-Desktop is a desktop app for working in Odoo. It opens your Odoo servers in their own window,
 keeps them signed in, loads faster than a browser tab, and connects to point-of-sale hardware.
 
 **Contents**
@@ -21,31 +21,40 @@ keeps them signed in, loads faster than a browser tab, and connects to point-of-
 ## 1. Installing
 
 ### Linux
-1. Download `Hajjaj-<version>-x86_64.AppImage`.
+1. Download `Hajjaj-Odoo-Desktop-<version>-x86_64.AppImage`.
 2. Make it executable: right-click → Properties → Permissions → *Is executable*, or run
-   `chmod +x Hajjaj-*.AppImage`.
+   `chmod +x Hajjaj-Odoo-Desktop-*.AppImage`.
 3. Double-click it to start.
 
 ### Windows
-- **Portable:** run `Hajjaj-Portable-<version>.exe`. Nothing is installed.
-- **Zip:** unzip `Hajjaj-<version>-x64.zip` to a folder (for example `C:\Hajjaj`) and run `Hajjaj.exe`.
-  Right-click `Hajjaj.exe` → *Pin to taskbar* or *Send to → Desktop* for a shortcut.
+- **Installer:** run `Hajjaj-Odoo-Desktop-Setup-<version>.exe`. It updates itself.
+- **Portable:** run `Hajjaj-Odoo-Desktop-Portable-<version>.exe`. Nothing is installed.
+- **Zip:** unzip `Hajjaj-Odoo-Desktop-<version>-x64.zip` to a folder (for example `C:\Hajjaj`) and run `Hajjaj-Odoo-Desktop.exe`.
+  Right-click `Hajjaj-Odoo-Desktop.exe` → *Pin to taskbar* or *Send to → Desktop* for a shortcut.
 
 Windows may show a SmartScreen warning the first time because the app is not code-signed yet:
 choose *More info → Run anyway*.
+
+### Updates
+
+The Linux AppImage and the Windows installer version check for a new release shortly after starting
+and every few hours, download it, and install it when you quit (or at once with **Restart to update**
+in the tray menu). Turn this off with **Settings → Update automatically**, or check by hand with
+tray → **Check for updates…**. The portable and zip versions, and preset builds, are updated by
+replacing them.
 
 ## 2. First start
 
 On the first start the **Settings** window opens on the **Servers** tab.
 
 1. Enter your Odoo address, for example `https://erp.example.com`.
-   Typing just `erp.example.com` is fine; Hajjaj adds `https://`. For a local server
+   Typing just `erp.example.com` is fine; Hajjaj-Odoo-Desktop adds `https://`. For a local server
    (`localhost:8069`, `192.168.1.10:8069`) it uses `http://`.
 2. Give it a name (shown in the tab bar), and optionally a **database** if your server hosts
    several databases.
 3. Click **Save**. The Odoo login page opens.
 
-Hajjaj only ever uses the address itself: if you paste a full link such as
+Hajjaj-Odoo-Desktop only ever uses the address itself: if you paste a full link such as
 `https://erp.example.com/odoo/action-12`, it keeps `https://erp.example.com`.
 
 ## 3. Working with several servers
@@ -58,7 +67,7 @@ Add more servers in **Settings → Servers → + Add server**. Each server:
 
 As soon as there are two or more servers, a **tab bar** appears. Each tab shows the server's
 **company logo** (taken from Odoo, the same logo as on your reports) and its unread count.
-Before Hajjaj has loaded a server once, its tab shows the server's colour (or its first letter).
+Before Hajjaj-Odoo-Desktop has loaded a server once, its tab shows the server's colour (or its first letter).
 
 Choose where the tab bar goes in **Settings → General → Server tab bar**:
 
@@ -91,11 +100,11 @@ from Odoo still open in your normal web browser; pop-up windows (such as some pr
 as windows.
 
 These extra tabs appear after your servers in the tab bar. Close one with its **×**, by
-middle-clicking it, or with `Ctrl+W`. They are not kept when you quit Hajjaj.
+middle-clicking it, or with `Ctrl+W`. They are not kept when you quit Hajjaj-Odoo-Desktop.
 
 ## 4. The tray icon and notifications
 
-Hajjaj keeps running in the system tray when you close the window (you can turn this off in
+Hajjaj-Odoo-Desktop keeps running in the system tray when you close the window (you can turn this off in
 **Settings → General**).
 
 - **Click** the tray icon to show or hide the window.
@@ -105,14 +114,14 @@ Hajjaj keeps running in the system tray when you close the window (you can turn 
   which flashes when new messages arrive while the window is in the background).
 
 **Notifications:** when Odoo shows a desktop notification (new chat message, activity, etc.),
-Hajjaj shows it as a native notification. Clicking it brings the window to the front on the right
-server. Notifications arrive as long as Hajjaj is running, including when it is hidden in the tray.
+Hajjaj-Odoo-Desktop shows it as a native notification. Clicking it brings the window to the front on the right
+server. Notifications arrive as long as Hajjaj-Odoo-Desktop is running, including when it is hidden in the tray.
 
 To quit completely use the tray menu → **Quit** or `Ctrl+Q`.
 
 ## 5. Saved passwords
 
-After you sign in to Odoo successfully, Hajjaj asks:
+After you sign in to Odoo successfully, Hajjaj-Odoo-Desktop asks:
 
 - **Save**: remember this login for this server;
 - **Never for this server**: don't ask again for this server;
@@ -120,11 +129,11 @@ After you sign in to Odoo successfully, Hajjaj asks:
 
 If you later sign in with a different password, it offers to **Update** the saved one.
 
-On the login page Hajjaj fills in your saved login automatically. If you saved several accounts
+On the login page Hajjaj-Odoo-Desktop fills in your saved login automatically. If you saved several accounts
 for the same server, click the login field to pick one; its password is filled in.
 
 Passwords are encrypted with your system keyring: **KWallet** or **GNOME Keyring** on Linux, and
-Windows' built-in protection on Windows. If no keyring is available, Hajjaj does not save
+Windows' built-in protection on Windows. If no keyring is available, Hajjaj-Odoo-Desktop does not save
 passwords at all (it never stores them in plain text).
 
 Manage them in **Settings → Passwords**: remove saved logins, allow saving again for a server you
@@ -132,7 +141,7 @@ set to "never", or turn the feature off.
 
 ## 6. Caching and speed
 
-Hajjaj caches what never changes, so Odoo starts and navigates faster:
+Hajjaj-Odoo-Desktop caches what never changes, so Odoo starts and navigates faster:
 
 | What | How long |
 |---|---|
@@ -142,7 +151,7 @@ Hajjaj caches what never changes, so Odoo starts and navigates faster:
 | View definitions (form, list, kanban…) | Shown instantly from the cache, refreshed in the background after a minute |
 
 **Preloading (Odoo 16 and later).** About 15 seconds after you sign in, when the app is idle,
-Hajjaj opens the main screen of every app in your Odoo menu in a hidden window, one at a time,
+Hajjaj-Odoo-Desktop opens the main screen of every app in your Odoo menu in a hidden window, one at a time,
 so their views are in the cache before you first open them. This runs at most once a day per
 server, and again after modules change. Only normal list/kanban/form screens are opened, never
 Discuss or dashboards. Turn it off in **Settings → Caching → Preload the views of every app**.
@@ -180,7 +189,7 @@ If the drawer is plugged into the receipt printer, tick **Cash drawer connected 
 
 ### Scale
 Choose the scale's serial port, protocol and baud rate:
-- **Mettler Toledo 8217**: Hajjaj asks for the weight (most POS scales);
+- **Mettler Toledo 8217**: Hajjaj-Odoo-Desktop asks for the weight (most POS scales);
 - **Continuous output**: the scale sends weights all the time.
 
 Click **Read weight** to test.
@@ -190,14 +199,14 @@ USB scanners that behave like a keyboard work without any setup. For serial scan
 port: scanned codes are typed into the active Odoo page, followed by Enter.
 
 ### Using the hardware from Odoo Point of Sale
-1. In Hajjaj: **Settings → Hardware → Odoo POS integration**, tick
+1. In Hajjaj-Odoo-Desktop: **Settings → Hardware → Odoo POS integration**, tick
    **Act as a local IoT Box** (default port 8070). Save.
 2. In Odoo: **Point of Sale → Configuration → Settings → IoT Box**, enable it and set the
    IP address to `127.0.0.1:8070`. Enable the devices you use (receipt printer, cash drawer,
    electronic scale).
-3. Open the POS session in Hajjaj. Receipts, the drawer and the scale now go through Hajjaj.
+3. Open the POS session in Hajjaj-Odoo-Desktop. Receipts, the drawer and the scale now go through Hajjaj-Odoo-Desktop.
 
-This uses the classic IoT Box connection of Odoo POS. Only the Odoo servers configured in Hajjaj
+This uses the classic IoT Box connection of Odoo POS. Only the Odoo servers configured in Hajjaj-Odoo-Desktop
 can use it.
 
 ### Notes
@@ -210,7 +219,7 @@ can use it.
 
 | Shortcut | Action |
 |---|---|
-| `Ctrl+Alt+H` | Show/hide Hajjaj from anywhere (changeable in Settings) |
+| `Ctrl+Alt+H` | Show/hide Hajjaj-Odoo-Desktop from anywhere (changeable in Settings) |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
 | `Ctrl+L` / `Ctrl+T` | Address bar (`Enter`: new tab, `Alt+Enter`: this tab) |
 | `Ctrl+1` … `Ctrl+9` | Switch to server 1…9 |
@@ -230,8 +239,8 @@ can use it.
 On Linux with Wayland, KDE or GNOME may ask you to confirm the global show/hide shortcut the
 first time.
 
-### Links that open Hajjaj
-Links starting with `hajjaj://` open in Hajjaj on the current server, for example
+### Links that open Hajjaj-Odoo-Desktop
+Links starting with `hajjaj://` open in Hajjaj-Odoo-Desktop on the current server, for example
 `hajjaj://odoo/discuss` opens Discuss.
 
 ## 9. Settings reference
@@ -242,7 +251,7 @@ Links starting with `hajjaj://` open in Hajjaj on the current server, for exampl
 | General | Server tab bar | Top (logo and name), Left or Right (icons only) |
 | | Keep running in the tray | Closing the window hides it instead of quitting |
 | | Start hidden in the tray | Start without showing the window |
-| | Start when I log in | Start Hajjaj automatically (hidden) |
+| | Start when I log in | Start Hajjaj-Odoo-Desktop automatically (hidden) |
 | | Show/hide hotkey | Global shortcut; empty turns it off |
 | Caching | Aggressive caching | Cache Odoo static files as described in section 6 |
 | | Disk cache size | Maximum size of the file cache |
@@ -257,7 +266,7 @@ Settings, caches and saved logins are stored in `~/.config/Hajjaj/` (Linux) or
 ## 10. Troubleshooting
 
 **"Can't reach your Odoo server"**: check your connection and the server address in Settings.
-Hajjaj retries automatically every 15 seconds.
+Hajjaj-Odoo-Desktop retries automatically every 15 seconds.
 
 **A page looks outdated after an Odoo update**: tray → **Clear cache**.
 
@@ -274,10 +283,10 @@ option, that the printer queue uses a raw / generic text driver. Try the paper w
 **Odoo POS doesn't find the IoT Box**: check that *Act as a local IoT Box* is on, the port matches
 the address in Odoo (`127.0.0.1:8070`), and the Hardware tab's status shows the service running.
 
-**The taskbar shows another icon for Hajjaj** (Linux): the AppImage installs its own menu entry
+**The taskbar shows another icon for Hajjaj-Odoo-Desktop** (Linux): the AppImage installs its own menu entry
 and icon the first time it starts (`~/.local/share/applications/hajjaj.desktop`). If you also have
-a browser web app called "Hajjaj", close and reopen Hajjaj once after the first start so the panel
+a browser web app called "Hajjaj-Odoo-Desktop", close and reopen Hajjaj-Odoo-Desktop once after the first start so the panel
 picks up the right entry.
 
-**Start fresh**: quit Hajjaj and delete `~/.config/Hajjaj/` (Linux) or `%APPDATA%\Hajjaj\`
+**Start fresh**: quit Hajjaj-Odoo-Desktop and delete `~/.config/Hajjaj/` (Linux) or `%APPDATA%\Hajjaj\`
 (Windows). This removes all servers, caches and saved passwords.

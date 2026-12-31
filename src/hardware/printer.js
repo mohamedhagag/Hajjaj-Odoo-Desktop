@@ -38,7 +38,7 @@ public static class HajjajRawPrinter {
     IntPtr h;
     if (!OpenPrinter(printer, out h, IntPtr.Zero)) throw new Exception("Cannot open printer '" + printer + "' (error " + Marshal.GetLastWin32Error() + ")");
     try {
-      var di = new DOCINFO { pDocName = "Hajjaj receipt", pDataType = "RAW" };
+      var di = new DOCINFO { pDocName = "Hajjaj-Odoo-Desktop receipt", pDataType = "RAW" };
       if (StartDocPrinter(h, 1, di) == 0) throw new Exception("StartDocPrinter failed (error " + Marshal.GetLastWin32Error() + ")");
       try {
         StartPagePrinter(h);
@@ -119,7 +119,7 @@ async function sendRaw(cfg, data) {
     case 'cups': return sendCups(cfg.name, data);
     case 'serial': return serial.write(cfg.path, cfg.baud, data);
     case 'system': throw new Error('Raw printing needs an ESC/POS printer (network, CUPS or serial)');
-    default: throw new Error('No receipt printer is configured in Hajjaj settings');
+    default: throw new Error('No receipt printer is configured in Hajjaj-Odoo-Desktop settings');
   }
 }
 

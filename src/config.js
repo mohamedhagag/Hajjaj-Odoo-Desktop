@@ -31,6 +31,7 @@ const DEFAULTS = {
   closeToTray: true,
   startMinimized: false,
   autostart: false,
+  autoUpdate: true,       // download new releases and install them on quit
   cacheSizeMB: 1024,      // Chromium HTTP disk cache size
   aggressiveCache: true,  // rewrite cache headers for static content
   viewCache: true,        // cache get_views responses

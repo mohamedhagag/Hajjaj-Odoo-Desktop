@@ -45,7 +45,7 @@ function openSystemLink(url) {
 
 function cleanUserAgent(ua) {
   // Some sign-in providers (e.g. Google) refuse embedded browsers that say "Electron".
-  return ua.replace(/\s(Electron|hajjaj|Hajjaj)\/\S+/g, '');
+  return ua.replace(/\s(Electron|hajjaj[\w-]*)\/\S+/gi, '');
 }
 
 const ALLOWED_PERMISSIONS = new Set([

@@ -1,7 +1,7 @@
 {
-  "name": "hajjaj",
-  "productName": "Hajjaj",
-  "version": "0.5.9",
+  "name": "hajjaj-odoo-desktop",
+  "productName": "Hajjaj-Odoo-Desktop",
+  "version": "0.5.10",
   "description": "Desktop client for Odoo with aggressive caching, tray icon and native notifications",
   "main": "src/main.js",
   "author": {
@@ -19,7 +19,7 @@
   },
   "build": {
     "appId": "com.hajjaj.desktop",
-    "productName": "Hajjaj",
+    "productName": "Hajjaj-Odoo-Desktop",
     "artifactName": "${productName}-${version}-${arch}.${ext}",
     "directories": {
       "output": "dist",
@@ -80,6 +80,12 @@
     "win": {
       "target": [
         {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
           "target": "portable",
           "arch": [
             "x64"
@@ -93,7 +99,7 @@
         }
       ],
       "icon": "build/icon.ico",
-      "executableName": "Hajjaj",
+      "executableName": "Hajjaj-Odoo-Desktop",
       "signAndEditExecutable": false
     },
     "nsis": {
@@ -102,7 +108,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Hajjaj",
+      "shortcutName": "Hajjaj-Odoo-Desktop",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "artifactName": "${productName}-Setup-${version}.${ext}"
@@ -110,6 +116,11 @@
     "afterPack": "build/afterPack.js",
     "portable": {
       "artifactName": "${productName}-Portable-${version}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "mohamedhagag",
+      "repo": "Hajjaj-Odoo-Desktop"
     }
   },
   "devDependencies": {
@@ -120,6 +131,11 @@
   },
   "desktopName": "hajjaj.desktop",
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "serialport": "^13.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mohamedhagag/Hajjaj-Odoo-Desktop.git"
   }
 }

@@ -50,7 +50,7 @@ async function write(path, baud, data) {
  *  - continuous: scale streams readings; take the last complete line
  */
 async function readScale({ path, baud, protocol }) {
-  if (!path) throw new Error('No scale configured in Hajjaj settings');
+  if (!path) throw new Error('No scale configured in Hajjaj-Odoo-Desktop settings');
   const port = await open(path, baud);
   try {
     const text = await new Promise((resolve, reject) => {

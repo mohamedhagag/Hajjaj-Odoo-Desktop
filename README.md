@@ -1,11 +1,11 @@
-<p align="center"><img src="build/icon.png" width="120" alt="Hajjaj"></p>
+<p align="center"><img src="build/icon.png" width="120" alt="Hajjaj-Odoo-Desktop"></p>
 
-<h1 align="center">Hajjaj</h1>
+<h1 align="center">Hajjaj-Odoo-Desktop</h1>
 <p align="center">A fast desktop client for Odoo, for Linux and Windows, by Hajjaj Digital Solutions.</p>
 
 ---
 
-Hajjaj wraps the Odoo web client in a desktop app (Electron, Chromium engine) and adds what a
+Hajjaj-Odoo-Desktop wraps the Odoo web client in a desktop app (Electron, Chromium engine) and adds what a
 browser tab can't: aggressive caching, several Odoo servers side by side, a tray icon with unread
 counts, saved logins, and direct access to point-of-sale hardware.
 
@@ -36,8 +36,21 @@ npm run dist:win-installer # Windows NSIS installer (needs Wine on Linux)
 npm run dist:all           # Linux + Windows
 ```
 
-On Windows the icon and version details of `Hajjaj.exe` are set by [`build/afterPack.js`](build/afterPack.js)
+On Windows the icon and version details of `Hajjaj-Odoo-Desktop.exe` are set by [`build/afterPack.js`](build/afterPack.js)
 (pure JavaScript, no Wine needed).
+
+## Releases and updates
+
+The [Release workflow](.github/workflows/release.yml) builds the Linux AppImage and the Windows
+installer and publishes them as a GitHub release. Run it from the Actions tab, or push a tag that
+matches the version in `package.json`:
+
+```bash
+git tag v1.2.3 && git push origin v1.2.3
+```
+
+The AppImage and the installed Windows app update themselves from those releases. Portable, zip and
+preset builds do not.
 
 ## Preset builds (ship with a server already set)
 
@@ -98,4 +111,4 @@ Saved passwords (`credentials.json`) only hold data encrypted by the system keyr
 
 ## License
 
-Proprietary. © Hajjaj Digital Solutions. Odoo is a trademark of Odoo S.A.; Hajjaj is not affiliated with Odoo S.A.
+Proprietary. © Hajjaj Digital Solutions. Odoo is a trademark of Odoo S.A.; Hajjaj-Odoo-Desktop is not affiliated with Odoo S.A.
